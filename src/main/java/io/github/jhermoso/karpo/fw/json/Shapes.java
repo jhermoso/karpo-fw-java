@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.jhermoso.karpo.fw.domain.EventMeta;
 import io.github.jhermoso.karpo.fw.domain.LongID;
 import io.github.jhermoso.karpo.fw.domain.LongIdentifier;
+import io.github.jhermoso.karpo.fw.domain.Page;
 import io.github.jhermoso.karpo.fw.domain.RawJson;
 import io.github.jhermoso.karpo.fw.domain.UUID;
 import io.github.jhermoso.karpo.fw.domain.UuidIdentifier;
@@ -142,6 +143,9 @@ final class Shapes {
         if (value instanceof Optional<?> optional) {
             return optional.isPresent() ? writeDynamic(optional.get()) : Node.Null.INSTANCE;
         }
+        if (value instanceof Page<?>) {
+            return Domain.DYNAMIC_PAGE.write(value); // cada elemento, por su clase en ejecución
+        }
         return ruleFor(value.getClass()).write(value);
     }
 
@@ -179,6 +183,7 @@ final class Shapes {
         // Regla 9.
         text(rules, Action.class, Action::value, Action::new);
         text(rules, Status.class, Status::text, Status::parse);
+        Domain.register(rules); // regla 14
         return Map.copyOf(rules);
     }
 
@@ -243,6 +248,9 @@ final class Shapes {
                         throw new NoForm(type, "a map key must be a String");
                     }
                     return new Rules.MapOf(under("{}", args[1]));
+                }
+                if (raw == Page.class) {
+                    return Domain.page(under(".items[]", args[0]));
                 }
             }
             throw new NoForm(type, ""); // variable de tipo, comodín, array genérico u otro tipo genérico

@@ -1,5 +1,6 @@
 package io.github.jhermoso.karpo.fw.json;
 
+import io.github.jhermoso.karpo.fw.domain.Page;
 import io.github.jhermoso.karpo.fw.domain.RawJson;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -47,6 +48,21 @@ public final class Json {
         Object value = rule.read(Tree.parse(json.text()));
         @SuppressWarnings("unchecked") // la regla de un Class<T> devuelve un T (o su envoltorio)
         T typed = (T) value;
+        return typed;
+    }
+
+    /**
+     * Lee una página de elementos de tipo {@code item} ({@code Page<T>} no se puede pedir con un
+     * {@code Class}).
+     *
+     * @throws JsonCodecException como {@link #decode}
+     */
+    public static <T> Page<T> decodePage(RawJson json, Class<T> item) {
+        Objects.requireNonNull(json, "json");
+        Objects.requireNonNull(item, "item");
+        Object value = Domain.page(Shapes.ruleFor(item)).read(Tree.parse(json.text()));
+        @SuppressWarnings("unchecked") // la regla de página con la regla de T devuelve un Page<T>
+        Page<T> typed = (Page<T>) value;
         return typed;
     }
 
