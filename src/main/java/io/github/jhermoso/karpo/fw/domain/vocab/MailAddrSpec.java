@@ -7,12 +7,17 @@
  * Copyright 2009 The Go Authors.
  *
  * Es una traducción a Java modificada: sólo se porta el camino que puede devolver la misma cadena
- * que recibió, y los errores se reducen a «no es una dirección». El código original se distribuye
+ * que recibió, y los errores se reducen a «no es una dirección». La comprobación «invalid utf-8 in
+ * address» de consumeAtom está adaptada: Go mira que los bytes del átomo sean UTF-8 válido; aquí
+ * se mira, una vez y antes de analizar, que la cadena entera sea UTF-16 bien formado (sin
+ * sustitutos sueltos), que es la forma que ese mismo defecto toma en un String de Java. El código
+ * original se distribuye
  * bajo la licencia BSD de tres cláusulas, cuyo texto íntegro está en THIRD-PARTY-NOTICES.md, en
  * la raíz del repositorio.
  */
 package io.github.jhermoso.karpo.fw.domain.vocab;
 
+import io.github.jhermoso.karpo.fw.internal.GoText;
 import java.util.Optional;
 
 /**
@@ -36,6 +41,12 @@ final class MailAddrSpec {
 
     /** La dirección (parte local, '@' y dominio) si la cadena entera es un addr-spec. */
     static Optional<String> parseAddress(String address) {
+        // El equivalente de «invalid utf-8 in address» de consumeAtom: un sustituto suelto no se
+        // puede escribir en UTF-8, así que la cadena no es una dirección. A partir de aquí,
+        // isMultibyte sólo ve caracteres bien formados.
+        if (!GoText.isWellFormed(address)) {
+            return Optional.empty();
+        }
         MailAddrSpec p = new MailAddrSpec(address);
         p.skipSpace();
         if (p.empty()) {

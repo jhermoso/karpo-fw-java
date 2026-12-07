@@ -43,4 +43,22 @@ class TextTest {
         assertInvalid("remark", "format", "remark must not contain control characters", () -> Remark.of("a\u001Bb"));
         assertThrows(NullPointerException.class, () -> Remark.of(null));
     }
+
+    @Test
+    void malformedUtf16PassesThroughFreeText() {
+        // Divergencia 20 de docs/correspondencias.md: el texto libre no mira la codificación, igual que
+        // Go acepta NewName("Ana\xed\xa0\x80"). El sustituto suelto se conserva y cuenta como un carácter.
+        assertEquals("a\uDC00b c", Description.of(" a\uDC00b  c ").value());
+        assertEquals("\uDC00\uD800", Remark.of("\uDC00\uD800").value());
+        assertEquals("ana\uD800 garcía", Name.of("ana\uD800 garcía").value());
+        assertEquals("\uD800".repeat(200), Description.of("\uD800".repeat(200)).value());
+        assertInvalid("description", "length", "description is too long", () -> Description.of("\uD800".repeat(201)));
+        // Lo que tiene un alfabeto cerrado lo rechaza, citando lo recibido.
+        assertInvalid("tag", "format", "tag contains invalid characters: \"urg\uD800ente\"", () -> Tag.of("urg\uD800ente"));
+        assertInvalid("phone", "format", "invalid character in phone number \"+34 612 345 67\uD800\"",
+            () -> Phone.of("+34 612 345 67\uD800"));
+        assertInvalid("date", "format", "expected YYYY-MM-DD, got \"2026-12-0\uD800\"", () -> Date.parse("2026-12-0\uD800"));
+        assertInvalid("country", "iso3166", "unknown ISO 3166-1 country \"E\uD800\"", () -> CountryCode.of("E\uD800"));
+        assertValidation(() -> Decimals.parse("12\uD800.5"));
+    }
 }

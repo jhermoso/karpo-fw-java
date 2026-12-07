@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class EmailTest {
@@ -75,5 +76,23 @@ class EmailTest {
         // Con región turca «I».toLowerCase() daría «ı».
         assertEquals("info@izmir.com", Email.of("INFO@IZMIR.COM").value());
         assertEquals(Email.of("a@x.com"), new Email(" A@X.com "));
+    }
+
+    @Test
+    void malformedUtf16IsNotAnAddress() {
+        // Un sustituto suelto no se puede escribir en UTF-8. Go rechaza el análogo ("a\xed\xa0\x80@x.com",
+        // «invalid utf-8 in address») con email/format; divergencia 20 de docs/correspondencias.md.
+        for (String s : List.of("a\uD800@x.com", "a@x\uDC00.com", "john.doe\uD800@example.com", "a\uDBFF@x.com",
+            "\uDC00a@x.com", "a@x.com\uD800", "a@\uDC00\uD800.com", "\uD800@x.com", "a@[192.168.0.1\uD800]")) {
+            assertInvalid("email", "format", "invalid e-mail \"" + s + "\"", () -> Email.of(s));
+        }
+        assertEquals(Optional.empty(), MailAddrSpec.parseAddress("a\uD800@x.com"));
+        // Un par bien formado sí es una dirección, como en Go 1.27.0: NewEmail("A😀B@Example.COM").
+        Email e = Email.of("A😀B@Example.COM");
+        assertEquals("a😀b@example.com", e.value());
+        assertEquals("a😀b", e.localPart());
+        assertEquals("example.com", e.domain());
+        assertEquals("x😀.com", Email.of("a@x😀.com").domain());
+        assertEquals("😀", Email.of("😀@x.com").localPart());
     }
 }

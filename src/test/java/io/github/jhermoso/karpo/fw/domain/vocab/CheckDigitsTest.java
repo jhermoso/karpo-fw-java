@@ -92,4 +92,21 @@ class CheckDigitsTest {
         assertEquals("aÂ\u0080", Vocab.bytes("a\u0080"), "U+0080 is the first two-byte character");
         assertEquals("\u007F", Vocab.bytes("\u007F"));
     }
+
+    @Test
+    void malformedUtf16NeverValidates() {
+        // La vista por bytes cambia un sustituto suelto por «?», que ningún algoritmo da por bueno
+        // (divergencia 20 de docs/correspondencias.md).
+        assertEquals(Result.VALID, CheckDigits.check("ES_DNI_MOD23", "12345678Z"));
+        for (String s : List.of("1234567\uD800Z", "12345678\uDC00", "\uD80012345678Z", "12345678Z\uDC00", "1234\uDC00\uD800678Z")) {
+            assertEquals(Result.INVALID, CheckDigits.check("ES_DNI_MOD23", s), s);
+        }
+        for (String key : CheckDigits.keys()) {
+            assertEquals(Result.INVALID, CheckDigits.check(key, "\uD800"), key);
+            assertEquals(Result.INVALID, CheckDigits.check(key, "12345678\uDC00"), key);
+        }
+        assertEquals(Result.UNKNOWN_KEY, CheckDigits.check("ES_DNI_MOD23\uD800", "12345678Z"));
+        assertEquals("?", Vocab.bytes("\uD800"), "a lone surrogate has no UTF-8");
+        assertEquals("a?b", Vocab.bytes("a\uDC00b"));
+    }
 }

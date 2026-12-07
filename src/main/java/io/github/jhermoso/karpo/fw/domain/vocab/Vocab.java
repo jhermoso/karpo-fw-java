@@ -32,6 +32,11 @@ final class Vocab {
      * La cadena vista byte a byte: cada {@code char} del resultado es un byte de su UTF-8. Los
      * algoritmos de Go miden y trocean por bytes; con esta vista, {@code length()}, {@code charAt}
      * y {@code substring} hacen lo mismo. Una cadena ASCII es su propia vista.
+     *
+     * <p>Un sustituto suelto (UTF-16 mal formado) no tiene UTF-8 y sale como {@code ?}. Quien llama
+     * debe haber rechazado antes la cadena mal formada ({@link GoText#isWellFormed}) o dar por
+     * bueno sólo ASCII distinto de {@code ?}, y debe citar en sus mensajes la cadena recibida, no
+     * esta vista.
      */
     static String bytes(String s) {
         for (int i = 0; i < s.length(); i++) {

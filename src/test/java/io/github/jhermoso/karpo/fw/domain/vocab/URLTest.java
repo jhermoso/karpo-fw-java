@@ -106,4 +106,35 @@ class URLTest {
         assertNotEquals(a, "http://example.com/x");
         assertFalse(a.equals(null));
     }
+
+    @Test
+    void malformedUtf16IsRejectedInsteadOfBecomingAQuestionMark() {
+        // Un sustituto suelto no tiene UTF-8; la vista por bytes lo cambiaría por «?», el delimitador de
+        // la consulta: "http://good.com\uD800.evil.com/" tendría host "good.com". Divergencia 20.
+        for (String s : List.of(
+            "http://good.com\uD800.evil.com/", // host
+            "http://x.com/a\uD800b", // ruta
+            "http://x.com/a?q=\uDC00", // consulta
+            "http://u\uD800@x.com/", // usuario
+            "http://u:p\uDC00@x.com/", // contraseña
+            "http://x.com/a#f\uD800", // fragmento
+            "http://x.com:80\uD800/", // puerto
+            "http\uD800://x.com/", // esquema
+            "http://x.com/\uDC00\uD800", // par invertido
+            "\uD800http://x.com/",
+            "http://x.com/\uDBFF")) {
+            assertInvalid("url", "format", "an absolute http(s) URL is required, got \"" + s + "\"",
+                () -> URL.of(s));
+        }
+        // El mensaje cita la entrada recortada, con el carácter recibido.
+        assertInvalid("url", "format", "an absolute http(s) URL is required, got \"http://x.com/\uD800\"",
+            () -> URL.of("  http://x.com/\uD800 "));
+        // Un par bien formado se acepta y sale escapado como en Go 1.27.0.
+        URL u = URL.of("http://x.com/a😀b?q=😀#f😀");
+        assertEquals("http://x.com/a%F0%9F%98%80b?q=😀#f%F0%9F%98%80", u.toString());
+        assertEquals("x.com", u.host());
+        URL host = URL.of("http://x😀.com/");
+        assertEquals("http://x%F0%9F%98%80.com/", host.toString());
+        assertEquals("x😀.com", host.host());
+    }
 }

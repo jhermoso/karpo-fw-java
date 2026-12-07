@@ -134,6 +134,16 @@ public final class GoText {
         };
     }
 
+    /**
+     * Dice si la cadena es UTF-16 bien formado: no lleva ningún sustituto suelto (U+D800–U+DFFF sin
+     * su pareja). Un {@code string} de Go no tiene equivalente exacto; lo más parecido son bytes que
+     * no son UTF-8. Una cadena mal formada no se puede escribir en UTF-8 y volver a leer.
+     */
+    public static boolean isWellFormed(String s) {
+        // codePoints() entrega cada sustituto suelto como su propio valor y cada par como un punto suplementario.
+        return s.codePoints().noneMatch(cp -> Character.getType(cp) == Character.SURROGATE);
+    }
+
     /** {@code utf8.RuneCountInString}: número de puntos de código. */
     public static int runeCount(String s) {
         return s.codePointCount(0, s.length());

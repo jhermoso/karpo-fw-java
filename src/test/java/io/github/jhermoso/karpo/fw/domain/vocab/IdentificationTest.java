@@ -142,4 +142,19 @@ class IdentificationTest {
         assertThrows(NullPointerException.class, () -> DocumentRules.register(null, kind, n -> Optional.empty()));
         assertThrows(NullPointerException.class, () -> DocumentRules.register(andorra, null, n -> Optional.empty()));
     }
+
+    @Test
+    void malformedUtf16IsNeverALetterOrADigit() {
+        // La vista por bytes cambia un sustituto suelto por «?», que no valida (divergencia 20). Los
+        // mensajes no citan esa vista.
+        CountryCode es = CountryCode.of("ES");
+        assertInvalid("number", "other", "document number must have 3 to 20 letters or digits",
+            () -> Identification.of(DocumentKind.OTHER, PT, "AB\uD8001234"));
+        assertInvalid("number", "passport", "document number must have 5 to 20 letters or digits",
+            () -> Identification.of(DocumentKind.PASSPORT, PT, "AB1234\uDC00"));
+        assertInvalid("number", "national_id", "DNI must be 8 digits and a letter",
+            () -> Identification.of(DocumentKind.NATIONAL_ID, es, "1234567\uD800Z"));
+        assertInvalid("number", "tax_id", "CIF check character must be the digit 4",
+            () -> Identification.of(DocumentKind.TAX_ID, es, "B1234567\uD800"));
+    }
 }

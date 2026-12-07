@@ -18,6 +18,7 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class UUIDTest {
 
@@ -193,5 +194,32 @@ class UUIDTest {
         UUID u = UUID.generate();
         assertSame(u, u.baseUuid());
         assertNotEquals(u, UUID.generate());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "018f4e2a-7b3c-7d1e-8f90-123456789ab\uD800", // 35 ASCII y un sustituto: 36 bytes si saliera como «?»
+        "018f4e2a-7b3c-7d1e-8f90-123456789\uD800", // 33 ASCII y un sustituto: los 36 bytes del análogo de Go
+        "\uDC0018f4e2a-7b3c-7d1e-8f90-123456789abc",
+        "018f4e2a\uD8007b3c-7d1e-8f90-123456789abc", // en el sitio de un guion
+        "018f4e2a7b3c7d1e8f90123456789ab\uD800", // 31 ASCII y un sustituto: 32 bytes si saliera como «?»
+        "018f4e2a7b3c7d1e8f90123456789\uDC00", // 29 ASCII y un sustituto: 32 bytes en el análogo de Go
+        "018f4e2a-7b3c-7d1e-8f90-123456789a\uDC00\uD800", // par invertido
+        "\uD800"})
+    void parseRejectsMalformedUtf16QuotingWhatItReceived(String input) {
+        // Go no tiene equivalente exacto (divergencia 20): se cita lo recibido, nunca «?».
+        InvalidIdentityException e = assertThrows(InvalidIdentityException.class, () -> UUID.parse(input));
+        assertEquals("invalid identity: malformed uuid \"" + input + "\"", e.getMessage());
+        // Entre llaves, se cita sin ellas.
+        InvalidIdentityException braced = assertThrows(InvalidIdentityException.class, () -> UUID.parse("{" + input + "}"));
+        assertEquals("invalid identity: malformed uuid \"" + input + "\"", braced.getMessage());
+    }
+
+    @Test
+    void parseStillCutsWellFormedSupplementaryTextInBytes() {
+        // Un par bien formado sigue el camino de Go: 32 ASCII y 😀 (4 bytes) son 36 bytes sin guiones.
+        String input = "018f4e2a7b3c7d1e8f90123456789abc😀";
+        InvalidIdentityException e = assertThrows(InvalidIdentityException.class, () -> UUID.parse(input));
+        assertEquals("invalid identity: malformed uuid \"" + input + "\"", e.getMessage());
     }
 }

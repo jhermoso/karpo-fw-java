@@ -56,4 +56,14 @@ class IBANTest {
         assertEquals("NO93 8601 1117 947", IBAN.of("NO9386011117947").formatted());
         assertEquals(i, IBAN.of("ES9121000418450200051332"));
     }
+
+    @Test
+    void malformedUtf16IsNeverALetterOrADigit() {
+        // La vista por bytes cambia un sustituto suelto por «?», que no valida (divergencia 20).
+        for (String s : List.of("ES91 2100 0418 4502 0005 133\uD800", "ES91 2100 0418 4502 0005 1332\uDC00",
+            "\uD800S91 2100 0418 4502 0005 1332", "ES9\uDC00 2100 0418 4502 0005 1332",
+            "ES91 2100 0418 \uDC00\uD800 0005 1332")) {
+            assertInvalid("iban", "format", FORMAT, () -> IBAN.of(s));
+        }
+    }
 }

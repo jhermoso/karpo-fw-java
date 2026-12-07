@@ -79,6 +79,11 @@ public record UUID(long mostSigBits, long leastSigBits) implements Identifier, U
         if (t.endsWith("}")) {
             t = t.substring(0, t.length() - 1);
         }
+        // Un sustituto suelto no tiene UTF-8: getBytes lo cambiaría por «?» y el mensaje citaría un
+        // carácter que nadie envió. Se rechaza antes, citando lo recibido sin las llaves.
+        if (!GoText.isWellFormed(t)) {
+            throw malformed(t);
+        }
         // Go mide y corta en bytes de UTF-8, y sólo después mira si son hexadecimales: el mensaje cita
         // la cadena en el punto en que falla, también cuando lleva algo que no es ASCII.
         byte[] b = t.getBytes(StandardCharsets.UTF_8);

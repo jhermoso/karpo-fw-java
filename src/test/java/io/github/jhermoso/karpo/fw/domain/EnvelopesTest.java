@@ -85,4 +85,32 @@ class EnvelopesTest {
         // La huella es la del UTF-8: «ñ» × 33 no da lo mismo que su versión sin tilde.
         assertNotEquals(Envelopes.envelopeKey("n".repeat(66)), key);
     }
+
+    @Test
+    void malformedUtf16PassesThroughWhenItFits() {
+        // Divergencia 20 de docs/correspondencias.md: un sustituto suelto cuenta como 3 bytes y no se toca.
+        String id = "msg-\uD800-1";
+        assertEquals(id, Envelopes.envelopeKey(id));
+        String fits = "x".repeat(61) + "\uDC00"; // 64 bytes
+        assertEquals(fits, Envelopes.envelopeKey(fits));
+        assertEquals("ab", Envelopes.clipBytes("ab\uD800cd", 4));
+        assertEquals("ab\uD800", Envelopes.clipBytes("ab\uD800cd", 5));
+        assertEquals("ab\uDC00\uD800", Envelopes.clipBytes("ab\uDC00\uD800cd", 8));
+    }
+
+    @Test
+    void theFingerprintOfMalformedUtf16TreatsEveryLoneSurrogateAsAQuestionMark() {
+        // Caracterización, no deseo: la huella se calcula sobre el UTF-8 y un sustituto suelto no lo tiene.
+        // Dos identidades largas que sólo difieren en el sustituto dan la misma clave, la de «?».
+        // Go distingue los bytes. Divergencia 20 de docs/correspondencias.md.
+        String prefix = "x".repeat(64);
+        String withQuestionMark = Envelopes.envelopeKey(prefix + "?");
+        assertEquals("1d2ba7f3ee5700e1fb46f6c8a5e813d391c4ce3b9e71cfbf4ef03d9a8bcc7586", withQuestionMark);
+        assertEquals(withQuestionMark, Envelopes.envelopeKey(prefix + "\uD800"));
+        assertEquals(withQuestionMark, Envelopes.envelopeKey(prefix + "\uDC00"));
+        // Un par bien formado sí se distingue.
+        assertNotEquals(withQuestionMark, Envelopes.envelopeKey(prefix + "𐀀"));
+        // 62 «x» y un sustituto son 65 bytes: se mide con sus 3 bytes aunque la huella vea uno.
+        assertTrue(Envelopes.envelopeKey("x".repeat(62) + "\uD800").matches("[0-9a-f]{64}"));
+    }
 }

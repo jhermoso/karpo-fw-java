@@ -170,4 +170,26 @@ class GoTextTest {
         assertFalse(GoText.containsControl("ab"));
         assertFalse(GoText.containsControl(""));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"a\uD800", "\uD800a", "\uD800", "\uDC00a", "a\uDC00", "\uDC00\uD800", "a\uD800𐀀",
+        "😀\uDE00", "\uDBFF", "\uDFFF"})
+    void isWellFormedRejectsLoneSurrogates(String s) {
+        assertFalse(GoText.isWellFormed(s));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "abc", "퟿", "", "😀", "a😀b", "𐀀", "􏿿",
+        "�", "ñ€"})
+    void isWellFormedAcceptsEverythingThatHasUtf8(String s) {
+        assertTrue(GoText.isWellFormed(s));
+    }
+
+    @Test
+    void aLoneSurrogateCountsAsOneCodePointAndThreeBytes() {
+        // Divergencia 20 de docs/correspondencias.md: el texto libre lo deja pasar y las medidas lo cuentan así.
+        assertEquals(2, GoText.runeCount("a\uD800"));
+        assertEquals(4, GoText.utf8Length("a\uD800"));
+        assertEquals(3, GoText.utf8Length(0xDC00));
+    }
 }

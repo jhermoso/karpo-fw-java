@@ -25,6 +25,11 @@ public final class URL {
     /** Valida una URL http o https absoluta con host. */
     public static URL of(String s) {
         String t = GoText.trimSpace(s);
+        // Un sustituto suelto no se puede escribir en UTF-8: la vista por bytes lo cambiaría por «?»,
+        // que es el delimitador de la consulta. Lo que no se puede escribir y volver a leer no es una URL.
+        if (!GoText.isWellFormed(t)) {
+            throw rejected(t);
+        }
         GoUrl u = GoUrl.parse(t).filter(URL::isAbsoluteHttp).orElseThrow(() -> rejected(t));
         u.setHost(GoText.toLower(u.host()));
         String value = u.string();
