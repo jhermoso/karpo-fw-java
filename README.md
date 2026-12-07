@@ -30,4 +30,5 @@ contrato, no la forma: mismos conceptos, mismas operaciones y misma semántica, 
 
 ## Licencia
 
-GPL-2.0, como `karpo-fw-go`. Véase `LICENSE`.
+GPL-2.0, como `karpo-fw-go`. Véase `LICENSE`. Incluye porciones derivadas de la biblioteca estándar de
+Go, bajo BSD-3-Clause; véase `THIRD-PARTY-NOTICES.md`.

@@ -42,6 +42,81 @@ final class Vocab {
         return s;
     }
 
+    /**
+     * Lo contrario de {@link #bytes}: lee la vista por bytes como UTF-8. Cada byte que no forma
+     * parte de una secuencia válida sale como U+FFFD, que es lo que ve Go al recorrer la cadena.
+     */
+    static String unbytes(String view) {
+        StringBuilder out = null;
+        for (int i = 0; i < view.length(); ) {
+            int b = view.charAt(i);
+            if (b < 0x80) {
+                if (out != null) {
+                    out.append((char) b);
+                }
+                i++;
+                continue;
+            }
+            if (out == null) {
+                out = new StringBuilder().append(view, 0, i);
+            }
+            int size = sequenceLength(view, i);
+            if (size == 0) {
+                out.append('\uFFFD');
+                i++;
+                continue;
+            }
+            int cp = size == 2 ? b & 0x1F : size == 3 ? b & 0x0F : b & 0x07;
+            for (int k = 1; k < size; k++) {
+                cp = cp << 6 | view.charAt(i + k) & 0x3F;
+            }
+            out.appendCodePoint(cp);
+            i += size;
+        }
+        return out == null ? view : out.toString();
+    }
+
+    /** La longitud de la secuencia UTF-8 válida que empieza en i, o 0 si no hay ninguna. */
+    private static int sequenceLength(String view, int i) {
+        int b = view.charAt(i);
+        int size;
+        int lo = 0x80;
+        int hi = 0xBF;
+        if (b >= 0xC2 && b <= 0xDF) {
+            size = 2;
+        } else if (b >= 0xE0 && b <= 0xEF) {
+            size = 3;
+            if (b == 0xE0) {
+                lo = 0xA0; // sin formas sobrelargas
+            } else if (b == 0xED) {
+                hi = 0x9F; // sin mitades de par subrogado
+            }
+        } else if (b >= 0xF0 && b <= 0xF4) {
+            size = 4;
+            if (b == 0xF0) {
+                lo = 0x90; // sin formas sobrelargas
+            } else if (b == 0xF4) {
+                hi = 0x8F; // hasta U+10FFFF
+            }
+        } else {
+            return 0;
+        }
+        if (i + size > view.length()) {
+            return 0;
+        }
+        int second = view.charAt(i + 1);
+        if (second < lo || second > hi) {
+            return 0;
+        }
+        for (int k = 2; k < size; k++) {
+            int c = view.charAt(i + k);
+            if (c < 0x80 || c > 0xBF) {
+                return 0;
+            }
+        }
+        return size;
+    }
+
     /** Dice si s no está vacía y sólo tiene mayúsculas ASCII. */
     static boolean letters(String s) {
         for (int i = 0; i < s.length(); i++) {

@@ -19,4 +19,6 @@ Lo que se sabe que falta y no entra en la tarea en curso. Cada línea dice de d�
   uniforme en persistencia y JSON; un serializador y un conversor por clase base de identificador
   (`UuidIdentifier`, `LongIdentifier`); las cinco comprobaciones de ida y vuelta JSON de las
   pruebas de Go que no se han portado (`docs/correspondencias.md` §4).
+- **Avisos de licencia en el artefacto:** incluir `THIRD-PARTY-NOTICES.md` en el `jar` cuando se
+  publique un artefacto.
 - **Capa HTTP:** decidir cómo se presenta una `ValidationException` sin errores de campo.
