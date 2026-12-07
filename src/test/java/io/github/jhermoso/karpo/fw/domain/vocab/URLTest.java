@@ -56,6 +56,24 @@ class URLTest {
     }
 
     @Test
+    void ipv6ZoneThatCannotBeReadBackIsRejected() {
+        // Go las acepta y devuelve una URL cuyo Parsed() es nil: "http://[fe80::1%25%C3%B1]/" para la
+        // primera (divergencia 19 de docs/correspondencias.md). Lo escrito no se vuelve a leer.
+        for (String s : List.of("http://[fe80::1%25ñ]/", "http://[fe80::1%25Ñ]:80/x",
+            "http://[fe80::1%25e😀n%410]/")) {
+            assertInvalid("url", "format", "an absolute http(s) URL is required, got \"" + s + "\"",
+                () -> URL.of(s));
+        }
+        // El mensaje cita la entrada recortada, no la URL escrita.
+        assertInvalid("url", "format", "an absolute http(s) URL is required, got \"HTTP://[FE80::1%25ñ]/\"",
+            () -> URL.of(" HTTP://[FE80::1%25ñ]/ "));
+        // La zona ASCII sí se vuelve a leer, como en Go.
+        URL zoned = URL.of("http://[fe80::1%25en0]/");
+        assertEquals("http://[fe80::1%25en0]/", zoned.toString());
+        assertEquals("[fe80::1%en0]", zoned.host());
+    }
+
+    @Test
     void accessors() {
         URL u = URL.of("http://User:Pass@EXAMPLE.com:8080/a b?q=a b#f g");
         assertEquals("http://User:Pass@example.com:8080/a%20b?q=a b#f%20g", u.toString());

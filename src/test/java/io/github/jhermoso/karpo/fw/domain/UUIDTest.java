@@ -147,6 +147,15 @@ class UUIDTest {
         "0190a5f4abcd7000800000000000000001 | 0190a5f4abcd7000800000000000000001",
         "0190a5f4abcd700080000000000000ñ | 0190a5f4abcd700080000000000000ñ",
         "0190a5f4abcd7000800000000000000ñ | 0190a5f4abcd7000800000000000000ñ",
+        // 36 bytes con algo que no es ASCII: Go corta por bytes y cita la cadena ya sin guiones.
+        "018f4e2a-7b3c-7d1e-8f90-12345689ébc | 018f4e2a7b3c7d1e8f9012345689ébc",
+        "018fé2a-7b3c-7d1e-8f90-123456789abc | 018fé2a7b3c7d1e8f90123456789abc",
+        "{018fé2a-7b3c-7d1e-8f90-123456789abc} | 018fé2a7b3c7d1e8f90123456789abc",
+        // 36 bytes, pero el byte 8 o el 23 no es un guion: la cita tal cual.
+        "018f4é2a-7b3c-7d1e-8f90-123456789bc | 018f4é2a-7b3c-7d1e-8f90-123456789bc",
+        // 36 caracteres que son 37 bytes, y 31 caracteres que son 32 bytes.
+        "018f4e2a-7b3c-7d1e-8f90-123456789abé | 018f4e2a-7b3c-7d1e-8f90-123456789abé",
+        "018f4e2a7b3c7d1e8f90123456789aé | 018f4e2a7b3c7d1e8f90123456789aé",
     })
     void parseRejectsMalformedInputQuotingWhatGoQuotes(String input, String quoted) {
         InvalidIdentityException e = assertThrows(InvalidIdentityException.class, () -> UUID.parse(input));

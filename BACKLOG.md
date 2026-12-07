@@ -25,3 +25,7 @@ Lo que se sabe que falta y no entra en la tarea en curso. Cada línea dice de d�
 - **Proponer en `karpo-fw-go` que `NewRegionCode` rechace el espacio antes del guion** (`"ES -MD"`):
   hoy lo acepta y `Country()` devuelve un país que no existe. Cuando Go lo cambie, Java le sigue y
   la divergencia 18 de `docs/correspondencias.md` desaparece.
+- **Proponer en `karpo-fw-go` que `NewURL` rechace la URL que no se vuelve a analizar una vez
+  escrita** (`http://[fe80::1%25ñ]/`, zona IPv6 no ASCII): hoy guarda lo escrito sin
+  volver a analizarlo y devuelve una URL cuyo `Parsed()` es nil. Java ya la rechaza con `url/format`
+  (divergencia 19); cuando Go lo cambie, la divergencia desaparece.

@@ -1,5 +1,6 @@
 package io.github.jhermoso.karpo.fw.domain.vocab;
 
+import io.github.jhermoso.karpo.fw.domain.ValidationException;
 import io.github.jhermoso.karpo.fw.internal.GoText;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -24,17 +25,21 @@ public final class URL {
     /** Valida una URL http o https absoluta con host. */
     public static URL of(String s) {
         String t = GoText.trimSpace(s);
-        Optional<GoUrl> parsed = GoUrl.parse(t).filter(
-            u -> u.isAbs() && !u.host().isEmpty() && (u.scheme().equals("http") || u.scheme().equals("https")));
-        if (parsed.isEmpty()) {
-            throw Vocab.invalid("url", "format", "an absolute http(s) URL is required, got " + Vocab.quote(t));
-        }
-        GoUrl u = parsed.get();
+        GoUrl u = GoUrl.parse(t).filter(URL::isAbsoluteHttp).orElseThrow(() -> rejected(t));
         u.setHost(GoText.toLower(u.host()));
         String value = u.string();
-        // El host que se ofrece es el de la URL ya escrita, como si se volviera a analizar.
-        GoUrl again = GoUrl.parse(value).orElseThrow();
+        // El host que se ofrece es el de la URL ya escrita, como si se volviera a analizar. Si lo
+        // escrito no se puede volver a leer (una zona IPv6 con algo que no es ASCII), no es una URL.
+        GoUrl again = GoUrl.parse(value).orElseThrow(() -> rejected(t));
         return new URL(value, again.scheme(), again.host());
+    }
+
+    private static boolean isAbsoluteHttp(GoUrl u) {
+        return u.isAbs() && !u.host().isEmpty() && (u.scheme().equals("http") || u.scheme().equals("https"));
+    }
+
+    private static ValidationException rejected(String t) {
+        return Vocab.invalid("url", "format", "an absolute http(s) URL is required, got " + Vocab.quote(t));
     }
 
     /** El esquema: "http" o "https". */

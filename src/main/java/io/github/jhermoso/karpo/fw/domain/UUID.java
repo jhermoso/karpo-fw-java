@@ -2,6 +2,7 @@ package io.github.jhermoso.karpo.fw.domain;
 
 import io.github.jhermoso.karpo.fw.internal.GoText;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 
@@ -78,19 +79,25 @@ public record UUID(long mostSigBits, long leastSigBits) implements Identifier, U
         if (t.endsWith("}")) {
             t = t.substring(0, t.length() - 1);
         }
-        // Go mide en bytes: con algo que no sea ASCII ninguna de las dos longitudes puede ser un UUID.
-        if (GoText.utf8Length(t) != t.length()) {
-            throw malformed(t);
-        }
-        if (t.length() == 36) {
-            if (t.charAt(8) != '-' || t.charAt(13) != '-' || t.charAt(18) != '-' || t.charAt(23) != '-') {
+        // Go mide y corta en bytes de UTF-8, y sólo después mira si son hexadecimales: el mensaje cita
+        // la cadena en el punto en que falla, también cuando lleva algo que no es ASCII.
+        byte[] b = t.getBytes(StandardCharsets.UTF_8);
+        if (b.length == 36) {
+            if (b[8] != '-' || b[13] != '-' || b[18] != '-' || b[23] != '-') {
                 throw malformed(t);
             }
-            t = t.substring(0, 8) + t.substring(9, 13) + t.substring(14, 18) + t.substring(19, 23) + t.substring(24);
-        } else if (t.length() != 32) {
+            byte[] hex = new byte[32];
+            System.arraycopy(b, 0, hex, 0, 8);
+            System.arraycopy(b, 9, hex, 8, 4);
+            System.arraycopy(b, 14, hex, 12, 4);
+            System.arraycopy(b, 19, hex, 16, 4);
+            System.arraycopy(b, 24, hex, 20, 12);
+            t = new String(hex, StandardCharsets.UTF_8);
+        } else if (b.length != 32) {
             throw malformed(t);
         }
-        for (int i = 0; i < 32; i++) {
+        // Un hexadecimal es ASCII: si todos lo son, la cadena mide 32 caracteres.
+        for (int i = 0; i < t.length(); i++) {
             if (!HexFormat.isHexDigit(t.charAt(i))) {
                 throw malformed(t);
             }

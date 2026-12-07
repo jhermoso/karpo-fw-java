@@ -282,7 +282,7 @@ dice si el comportamiento de Go se conserva.
 | 3 | `URL.Parsed()` queda en `scheme()`, `host()` y `toURI()`. `host()` es el de Go sin escapar; si lleva bytes que no forman UTF-8 (`http://x%80.com/`), cada uno se ve como U+FFFD, porque un `String` de Java no puede llevarlos. `toURI()` está vacío cuando `java.net.URI` no admite lo que Go sí | Exponer todo `url.URL` es portar su API entera sin usuario | En parte |
 | 4 | `spec`: `NaN` y cero negativo se comparan como en `Double.equals`/`compare`, no como en Go; `Fields.ordered` sobre `String` ordena por UTF-16 (`Fields.text` sí ordena como Go); `OrderedField` admite cualquier `Comparable` | Reproducirlo pide tratar cada tipo numérico aparte; los almacenes SQL tampoco coinciden entre sí | No |
 | 5 | `Exprs.format` escribe los valores con formato propio, no con `%#v` | Es sintaxis de Go; su uso son trazas y mensajes | No |
-| 6 | Mensajes: `GoText.quote` no escapa los no imprimibles fuera de ASCII como `%q`; donde Go escribe `%T` sale el nombre de clase Java. `UUID.parse` rechaza de entrada todo lo que no sea ASCII (Go mide en bytes y lo rechaza después, al no ser hexadecimal): el resultado es el mismo error, y el texto citado sólo puede diferir por lo dicho de `%q` | Tabla de imprimibles de Go; los nombres de tipo difieren por definición | No |
+| 6 | Mensajes: `GoText.quote` no escapa los no imprimibles fuera de ASCII como `%q`; donde Go escribe `%T` sale el nombre de clase Java. `UUID.parse` mide y corta en bytes de UTF-8 como Go, también con entradas que no son ASCII, y cita la misma cadena que Go (sin guiones si ya los había quitado); el texto citado sólo puede diferir por lo dicho de `%q` | Tabla de imprimibles de Go; los nombres de tipo difieren por definición | No |
 | 7 | **Unicode 17 frente a Unicode 16.** Go 1.27.0 usa Unicode 17.0.0 y el JDK 25, Unicode 16. `GoText.equalFold` coincide con `strings.EqualFold` en todo Unicode 16. No reproducido, sólo lo añadido en Unicode 17: 28 pares de caja que Go convierte y pliega y Java no (U+A7CE/U+A7CF, U+A7D2/U+A7D3, U+A7D4/U+A7D5 y U+16EA0–U+16EB8 con U+16EBB–U+16ED3), que afectan a `equalFold`, `toUpper` y `toLower`; y 4.644 puntos que Go clasifica como letra y Java no, más 10 dígitos (U+11DE0–U+11DE9), que afectan a `Tag`. `isSpace` e `isControl` coinciden en todos los puntos | El JDK 25 no trae las tablas de Unicode 17; incluirlas a mano sería mantenerlas en el framework. Desaparece sola cuando el JDK de referencia pase a Unicode 17 | No, en lo añadido por Unicode 17 |
 | 8 | `Date`: años fuera de 0..9999 y medianoches que no existen por cambio de hora no se garantizan iguales | Go mismo no garantiza cuál de las dos horas devuelve | No garantizado |
 | 9 | Correo y URL: está garantizado lo que recorren las tablas generadas con Go (§4.2). Todas las filas se reproducen: no hubo que sacar ninguna. De las tablas de `net/url` se omiten al generarlas las entradas con bytes que no forman UTF-8, que un `String` de Java no puede representar. No se portan, porque `Email` nunca los acepta (Go devuelve una dirección distinta de la entrada): la parte local entre comillas, la forma `nombre <dirección>`, los grupos y los comentarios | Portar esos caminos sería traducir código cuyo resultado se descarta siempre | Sí, en lo que cubren las tablas |
@@ -295,6 +295,7 @@ dice si el comportamiento de Go se conserva.
 | 16 | `ValidPeriod` acepta `from` = 0001-01-01T00:00Z; Go lo rechaza con `from/required` porque es el valor cero de `time.Time` (`period.go:31`) | En Java la ausencia es `null` (C4), que sí da `from/required`; ese `Instant` es un valor como otro | No |
 | 17 | Una `ValidationException` sin errores de campo se trata en `Validation.merge` y en `validateAll` como «otro error». Coincide con Go para `fmt.Errorf("%w…", ErrValidation)`; difiere sólo para un `&ValidationError{}` vacío, que Go aplanaría a nada. El constructor con datos rechaza la lista vacía: el equivalente del literal vacío es el constructor sin argumentos | Java no distingue las dos cosas con una sola clase por categoría; en la referencia el `ValidationError` vacío sólo lo construye una prueba | En parte |
 | 18 | `RegionCode.country()` devuelve un `CountryCode` validado y normalizado. `NewRegionCode` valida el país con `NewCountryCode`, que recorta espacios (`country.go:29`), pero guarda el código sin recortar (`regulation.go:13-22`), y `Country()` devuelve los caracteres anteriores al guion tal cual, sin pasar por el constructor (`regulation.go:35-38`). Para una región con un espacio antes del guion, como `"ES -MD"`, que las dos implementaciones aceptan y guardan igual, hay tres resultados distintos: (a) `country()`: Go da `"ES "`, que no iguala a ningún país, y Java `"ES"`; (b) `RegulationSource` con países `[ES]` y esa región: Go lo rechaza con `regions/scope` y Java lo acepta; (c) `appliesInRegion` de un origen con países `[ES]` y sin regiones: Go da falso y Java verdadero. Lo fija `RegulationTest#regionWithSpaceBeforeTheDashBelongsToItsCountry`. Común a las dos: `"ES -MD"` y `"ES-MD"` son regiones distintas | En Java no se puede construir un `CountryCode` sin validar (C4, C6). Es un defecto de Go (su documentación dice que la parte del país debe ser un `CountryCode` válido); rechazar la entrada sería lo limpio, pero cambia las entradas aceptadas y eso le toca primero a Go (`BACKLOG.md`) | No |
+| 19 | `URL.of` rechaza con `url/format` una URL cuya forma escrita no se puede volver a analizar. El único caso conocido es un literal IPv6 cuya zona lleva algo que no es ASCII, como `http://[fe80::1%25ñ]/`: `net/url` lo analiza, `String()` escribe la zona como `%25%C3%B1` y esa cadena ya no se analiza (`url-raw-go.tsv` tiene las dos filas). `NewURL` guarda lo escrito sin volver a analizarlo y `Parsed()` descarta el error de `url.Parse` (`url.go:39-41`): Go acepta la entrada y devuelve `http://[fe80::1%25%C3%B1]/` con `Parsed()` nil (ejecutado con Go 1.27.0). Lo fija `URLTest#ipv6ZoneThatCannotBeReadBackIsRejected`; por eso `url-go.tsv` no lleva ninguna fila con zona no ASCII | Una `URL` de Java siempre tiene `scheme()` y `host()` (C4): no hay forma de construir la de Go sin inventar el host. Es un defecto de Go: su valor no cumple su propio invariante (una URL absoluta analizable). Propuesto a `karpo-fw-go` en `BACKLOG.md` | No (más estricto) |
 
 ## 4. Pruebas
 
@@ -390,7 +391,7 @@ la región del equipo.
 ### 4.3 Mutación: los mutantes de `domain.vocab` que no mueren
 
 PIT 1.30.2, paquete a paquete (2026-12-07). En `internal`, `domain`, `domain.spec` y
-`domain.traits` mueren todos. En `domain.vocab`, de 1.123 mutantes mueren 1.108; los otros 15
+`domain.traits` mueren todos. En `domain.vocab`, de 1.125 mutantes mueren 1.110; los otros 15
 están examinados uno a uno. Las líneas son las del fichero en esa fecha.
 
 Diez son **equivalentes**: ninguna entrada los distingue, así que ninguna prueba puede matarlos.
@@ -413,7 +414,10 @@ tabla de Go correspondiente (§4.2), no cambiando el código.
 
 Cinco acaban por **tiempo agotado**, que PIT cuenta como detectados: convierten un bucle en
 infinito. Son `Money.java:114`, `:119` y `:123` (`allocate`: el reparto del resto no llega nunca al
-total) y `Vocab.java:64` y `:66` (`unbytes`: el índice no avanza).
+total) y `Vocab.java:64` y `:66` (`unbytes`: el índice no avanza). La pasada de `domain.vocab` de
+estas cifras se hizo con `-DtimeoutFactor=4 -Dthreads=1`, como pide §8 de
+`docs/FORMA-DE-TRABAJO.md` para los `TIMED_OUT`: los cinco siguen sin acabar, porque el bucle no
+termina con ningún plazo.
 
 ## 5. Pendiente
 
