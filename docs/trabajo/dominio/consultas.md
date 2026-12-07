@@ -881,3 +881,313 @@ Cambios concretos:
 - Toda afirmación universal nueva lleva la orden con que se comprobó o la marca «no comprobado; lo confirma Tn».
 
 **Seguro frente a opinión.** Seguro: las líneas de `errors.go` y `domain_test.go:198`, la versión de Go y la ubicación de su `LICENSE`, el `grep` de `ValidationError{`, y los usos de `EqualFold`/`ToLower` en `field.go` y `name.go`; todo leído en la copia fijada y en el equipo en esta consulta. Opinión: la elección de la opción (a), el nombre `THIRD-PARTY-NOTICES.md`, la redacción de C6 y los pares extra de `equalFold` marcados †.
+
+## constructor
+
+- En el paso 4 de T8 (ninguna ruta del equipo en los ficheros cambiados respecto a main) la búsqueda da positivo en ficheros que no son míos y que no debo tocar: docs/trabajo/dominio/consultas.md línea 9 contiene la ruta local completa del repositorio (commit 46f6088, «Memoria del dominio»); las otras coincidencias (02-plan.md:634, 02-plan-parado.md:612, consultas.md:735) son sólo el patrón de búsqueda «C:\» citado. El repo es público: ¿se corrige esa línea de consultas.md antes del PR, y quién lo hace?
+- No había herramienta de subagentes en esta sesión, así que todas las tareas T0–T8 se construyeron en una sola sesión y no se aplicaron los modelos por tarea del plan. ¿Se acepta como desviación o hay que repetir algo?
+- La divergencia 18 es nueva (RegionCode.country() devuelve un CountryCode validado: para «ES -MD» Go da «ES » y Java «ES»). ¿Se acepta, o se prefiere que RegionCode rechace esa entrada o que country() devuelva el texto crudo?
+- Quedan 13 mutantes equivalentes en el código traducido de Go (GoUrl, GoNetip, MailAddrSpec), explicados uno a uno en la entrega. Matarlos pide apartarse de la traducción literal. ¿Se dejan así o se prefiere reescribir esas líneas?
+
+# Respuestas del asesor — tarea «dominio», consultas del constructor (cierre T8)
+
+Comprobado en la rama `carril/dominio` (HEAD `a38bcea`), en `docs/FORMA-DE-TRABAJO.md` §3 y §5, en `docs/trabajo/dominio/02-plan.md` (reparto, líneas 541-558), en `docs/correspondencias.md` (fila 18), en `RegionCode.java`, en `RegulationTest.java` y en `.work/karpo-fw-go/pkg/domain/vocab/regulation.go` y `country.go`. No he ejecutado Maven ni PIT.
+
+---
+
+## 1. La ruta local en `docs/trabajo/dominio/consultas.md`, línea 9
+
+**Recomendación:** sí se corrige antes de la PR, y lo hace **la sesión que lanza**, no el constructor. Va en un commit aparte que sustituye la ruta por «de este repositorio». No hace falta reescribir la historia.
+
+**Hechos:**
+- Es la única coincidencia real en el árbol, fuera de `.work/`. Las otras tres (`02-plan.md:634`, `02-plan-parado.md:612`, `consultas.md:735`) son el patrón de búsqueda citado y se dan por falsos positivos.
+- La ruta la escribió una respuesta anterior del asesor. No contiene nombre de usuario ni dato personal, sólo el nombre de una carpeta.
+- `consultas.md` es memoria de la tarea, que escribe el arnés. La nota (f) sólo veda al constructor `02-plan.md` y `PULSO.md`, pero la memoria no es entrega suya.
+- El commit `46f6088` sólo está en `carril/dominio`, que no está en `origin` (allí sólo hay `main` y `carril/arnes`). Nada se ha publicado todavía.
+- La nota (e) habla de los ficheros. Con el commit de corrección, la punta de la rama cumple.
+
+**Opinión:**
+- Tras empujar, la ruta seguirá visible en el commit `46f6088` de la historia de la rama. Por su contenido no merece reescribir 15 commits.
+- Si Javier quiere que no quede rastro, la única forma es reescribir antes del primer empuje. Es decisión suya, y cambiaría los hashes de la rama.
+- Para que el paso 4 de T8 no vuelva a dar falsos positivos, el patrón puede exigir letra de unidad y un segmento detrás (`[A-Za-z]:\\[A-Za-z]`).
+
+---
+
+## 2. T0–T8 en una sola sesión, sin los modelos por tarea
+
+**Recomendación:** se acepta como desviación de proceso. No hay que repetir nada por ese motivo; se informa a Javier.
+
+**Hechos:**
+- `FORMA-DE-TRABAJO.md` §3 pide que el constructor delegue en subagentes con el modelo del plan. Sin esa herramienta no se podía cumplir.
+- Los criterios del auditor de construcción (§5) son todos de resultado: `verify`, 80 % de JaCoCo por paquete, PIT paquete a paquete, fidelidad y las 40 pruebas. Ninguno mira quién escribió cada tarea.
+- La historia conserva un commit por tarea (T4 a T8 visibles en `git log`) y las tareas iban en serie de todos modos (plan, línea 541).
+
+**Qué debe decir la entrega:**
+- El modelo y el esfuerzo con los que corrió de verdad la sesión única.
+- Si fue inferior a `fable` en T0, T4 o T6, que lo diga expresamente. El plan pedía `fable` justo ahí: cadena de herramientas y `GoText`, corrección numérica y de fechas, y los analizadores traducidos.
+
+**Opinión:** en ese caso el auditor concentra su revisión en `Decimals`, `Money`, `Date`, `Email` y `URL`. Las tablas diferenciales con Go y PIT ya cubren ese riesgo, así que basta con revisar, no con rehacer. Lo que se pierde de verdad es el contexto independiente por tarea, y eso lo compensa el auditor, que sí parte de cero.
+
+---
+
+## 3. Divergencia 18: `RegionCode.country()`
+
+**Recomendación:** se acepta la opción actual (`country()` devuelve un `CountryCode` validado), con dos correcciones pequeñas antes de entregar: ampliar la fila 18 y añadir la prueba que falta. Además se informa a Javier de que es un defecto de Go.
+
+**Por qué no las alternativas:**
+- **Devolver el texto crudo** obligaría a tener un `CountryCode` sin validar o a cambiar el tipo de retorno. Las dos cosas rompen C4/C6 y cambian la operación.
+- **Rechazar la entrada** hace a Java más estricto que Go en el constructor. Es la solución limpia, pero cambia el conjunto de entradas aceptadas del contrato, y eso le toca a Go primero.
+
+**Hechos:**
+- `NewRegionCode` valida el país con `NewCountryCode`, que recorta espacios (`country.go:29`), pero guarda el código sin recortar (`regulation.go:14-22`).
+- `Country()` construye después `CountryCode{"ES "}` saltándose el constructor (`regulation.go:35-38`). Ese valor no puede existir por ninguna otra vía y no iguala a ningún país.
+- La divergencia no se queda en `country()`. Para `"ES -MD"`:
+  - `NewRegulationSource` con países `[ES]`: Go lo rechaza con `regions/scope`; Java lo acepta.
+  - `AppliesInRegion` sin regiones listadas: Go da falso para España; Java da verdadero.
+- La fila 18 sólo menciona `country()`. Faltan esas dos consecuencias.
+- **Ninguna prueba fija hoy este caso.** `RegulationTest` no contiene ninguna entrada con espacio antes del guion. §5 pide una prueba por cada cambio de comportamiento.
+
+**Prueba que falta:** `RegionCode.of("ES -MD")` conserva el valor `"ES -MD"`, `country()` es `SPAIN`, y los dos efectos derivados en `RegulationSource`.
+
+**Opinión:**
+- El comportamiento de Java es el que la documentación del tipo en Go dice querer: «la parte del país debe ser un CountryCode válido».
+- Conviene apuntar en `BACKLOG.md` «proponer en karpo-fw-go que `NewRegionCode` rechace el espacio antes del guion; cuando Go lo cambie, Java le sigue y la fila 18 desaparece».
+- Queda una rareza común a las dos implementaciones: `"ES -MD"` y `"ES-MD"` son regiones distintas para `equals`.
+
+---
+
+## 4. Los 13 mutantes equivalentes en `GoUrl`, `GoNetip` y `MailAddrSpec`
+
+**Recomendación:** se dejan así. No se reescriben esas líneas.
+
+**Hechos:**
+- §5 de `FORMA-DE-TRABAJO.md`: un mutante equivalente cuenta como explicado si la entrega dice por qué lo es. Sólo impide aprobar un superviviente sin explicar.
+- Un mutante equivalente no se puede matar con pruebas. La única forma de quitarlo es reestructurar el código.
+
+**Opinión:**
+- Reestructurar el código traducido es el peor intercambio posible aquí. No da ninguna ganancia observable.
+- Se perdería la correspondencia línea a línea con `net/url`, `net/netip` y `net/mail`, que es lo que permite auditar contra el original, sostiene el aviso BSD-3-Clause y facilita resincronizar con futuras versiones de Go.
+- Se añadiría riesgo de divergencia justo donde el plan sitúa el mayor (T6). El cuestionario pone la corrección por delante.
+
+**Condiciones:**
+- Cada uno de los 13 lleva en la entrega fichero, línea, mutador y la razón concreta por la que ninguna entrada lo distingue. No he visto la lista, así que no la doy por verificada: eso le toca al auditor.
+- Si alguno resulta distinguible por alguna entrada, se arregla con una prueba (mejor una fila más en la tabla diferencial con Go), no reescribiendo.
+- La lista queda en un sitio durable (`BACKLOG.md` o la sección de PIT de `docs/correspondencias.md`), no sólo en la respuesta del constructor. Así la próxima pasada de PIT no los vuelve a investigar.
+
+---
+
+## Para el informe a Javier
+
+- La desviación de proceso del punto 2.
+- La divergencia 18 con su alcance completo, y la propuesta de corregir `NewRegionCode` en Go.
+- Los 13 mutantes equivalentes, aceptados.
+- La corrección de la ruta en `consultas.md`, y que seguirá visible en la historia de la rama salvo que él prefiera reescribirla antes del primer empuje.
+
+## orquestador (por constructor)
+
+El auditor ha suspendido 2 veces esta entrega del constructor. Da directrices concretas para que apruebe a la siguiente.
+
+Entrega:
+# Entrega del constructor — tarea «dominio» (vuelta 2, hallazgos del auditor)
+
+Los cuatro hallazgos están resueltos y `carril/dominio` queda en `6e6662b`, con el árbol limpio. `.\mvnw.cmd -q verify` termina con código 0 y sin salida sobre ese commit, con JDK 25.0.5.1 y Maven 3.9.16.
+
+Hay dos commits nuevos sobre `7ec3359`:
+
+- `79a4c58` quita la ruta local de la memoria de la tarea.
+- `6e6662b` corrige `UUID.parse` y `URL.of`, con sus pruebas, la documentación y las cifras.
+
+## Hallazgo 1 — `URL.of` dejaba escapar `NoSuchElementException`
+
+- **Decisión: se rechaza con `ValidationException` `url/format`.** Una `URL` de Java siempre tiene `scheme()` y `host()`; aceptarla como Go obligaría a inventar el host de una URL que no se puede volver a leer.
+- **Código (`URL.java`).** Los dos análisis lanzan ahora el mismo error del dominio, así que `URL.of` no deja salir ninguna excepción del JDK aunque la forma escrita no se vuelva a analizar. El mensaje cita la entrada recortada.
+- **Prueba: `URLTest#ipv6ZoneThatCannotBeReadBackIsRejected`.** Fija las tres entradas del auditor, el texto del mensaje y que la zona ASCII (`%25en0`) se sigue aceptando como en Go.
+- **Go 1.27.0 contra la copia fijada.** `NewURL` acepta las tres y `Parsed()` es nil; para `http://[fe80::1%25ñ]/` devuelve `http://[fe80::1%25%C3%B1]/`. Ojo: `NewURL` no hace un segundo análisis; es `Parsed()` quien descarta el error (`url.go:39-41`).
+- **Documentación.** Fila 19 nueva en `docs/correspondencias.md` §3 y propuesta a `karpo-fw-go` en `BACKLOG.md`.
+- **Tablas.** `url-go.tsv` no lleva fila con zona no ASCII porque el resultado diverge. `url-raw-go.tsv` ya tenía las dos filas que prueban que `GoUrl` hace lo mismo que `net/url` (líneas 67 y 68).
+
+## Hallazgo 2 — `UUID.parse` citaba otra cadena que Go
+
+- **Decisión: se corrige el código**, no la fila.
+- **Código (`UUID.java`).** Mide y quita los guiones en bytes de UTF-8 y sólo después mira si son hexadecimales, como `ParseUUID`.
+- **Prueba.** Seis filas nuevas en `UUIDTest#parseRejectsMalformedInputQuotingWhatGoQuotes`. Los seis mensajes esperados son la salida de Go 1.27.0:
+
+  | Entrada | Lo que cita Go (y ahora Java) |
+  |---|---|
+  | `018f4e2a-7b3c-7d1e-8f90-12345689ébc` (el caso del auditor) | `018f4e2a7b3c7d1e8f9012345689ébc` |
+  | `018fé2a-7b3c-7d1e-8f90-123456789abc` | `018fé2a7b3c7d1e8f90123456789abc` |
+  | `{018fé2a-7b3c-7d1e-8f90-123456789abc}` | `018fé2a7b3c7d1e8f90123456789abc` |
+  | `018f4é2a-7b3c-7d1e-8f90-123456789bc` (el byte 8 no es guion) | la entrada tal cual |
+  | `018f4e2a-7b3c-7d1e-8f90-123456789abé` (37 bytes) | la entrada tal cual |
+  | `018f4e2a7b3c7d1e8f90123456789aé` (32 bytes) | la entrada tal cual |
+
+- **Fila 6 de `docs/correspondencias.md`.** Ya no dice que Java rechaza de entrada lo no ASCII; dice que corta en bytes como Go y que el texto sólo puede diferir por `%q`.
+- **Sin cubrir.** Un `String` de Java con un sustituto suelto (UTF-16 mal formado) no tiene equivalente en Go; no lo he probado ni anotado.
+
+## Hallazgo 3 — ruta local en `consultas.md`
+
+- La línea 9 de `docs/trabajo/dominio/consultas.md` dice ahora «de este repositorio».
+- La búsqueda de `C:\`, `Paranoia` y `Users\` en los ficheros versionados sólo encuentra ya las tres líneas que describen esa misma búsqueda (`02-plan.md`, `02-plan-parado.md`, `consultas.md:735`).
+- La ruta sigue en la historia de la rama (`46f6088`). La rama no está empujada: si Javier quiere que no llegue a GitHub, hay que reescribir la historia antes de empujar. Eso le toca a la sesión que lanza.
+
+## Hallazgo 4 — los cinco `TIMED_OUT`
+
+- Repetí la pasada de PIT de `domain.vocab` con `-DtimeoutFactor=4 -Dthreads=1`. Los cinco siguen sin acabar: `Money.java:114`, `:119` y `:123`, y `Vocab.java:64` y `:66`.
+- Queda dicho en `docs/correspondencias.md` §4.3 y en el README.
+
+## Comandos y resultados
+
+- `.\mvnw.cmd -v`: Java version 25.0.5.1, Maven 3.9.16.
+- `.\mvnw.cmd -q verify` sobre `6e6662b`: código 0, sin salida.
+- PIT de `domain` (con `excludedClasses` para sus tres subpaquetes) y de `domain.vocab`: código 0 los dos.
+
+| Paquete | Líneas (JaCoCo) | Ramas | Mutantes | Muertos | Supervivientes | Sin cobertura | Tiempo agotado |
+|---|---|---|---|---|---|---|---|
+| `internal` | 103 de 103 | 85 de 85 | 92 | 92 | 0 | 0 | 0 |
+| `domain` | 306 de 308 | 106 de 106 | 165 | 165 | 0 | 0 | 0 |
+| `domain.spec` | 329 de 329 | 148 de 149 | 262 | 262 | 0 | 0 | 0 |
+| `domain.vocab` | 1.231 de 1.235 | 1.102 de 1.128 | 1.125 | 1.110 | 9 | 1 | 5 |
+| `domain.traits` | 91 de 91 | 26 de 26 | 53 | 53 | 0 | 0 | 0 |
+
+- Las cifras de JaCoCo de `domain` y `domain.vocab` son del `verify` anterior a los dos commits; después sólo cambiaron el README y `docs/correspondencias.md`. Las de PIT de esos dos paquetes son de esta vuelta.
+- Las cifras de `internal`, `domain.spec` y `domain.traits` son las del cierre anterior, que el auditor reprodujo; su código no ha cambiado.
+- Los 9 supervivientes y el mutante sin cobertura de `domain.vocab` son los mismos diez equivalentes de §4.3, en las mismas líneas. El cambio de `URL.java` no añade ninguno.
+
+## No ejecutado
+
+- PIT de `internal`, `domain.spec` y `domain.traits` en esta vuelta.
+- La tabla diferencial completa Go↔Java no se ha regenerado: sólo ejecuté en Go los seis UUID y las cuatro URL de arriba, con un programa desechable fuera del repositorio.
+
+## Desviaciones
+
+- **Del contrato de Go.** Divergencia 19 nueva: Java rechaza una entrada que Go acepta. El único caso conocido es la zona IPv6 no ASCII.
+- **De proceso.** Como en la vuelta anterior: una sola sesión (Fable 5.2), sin subagentes por tarea.
+
+## Pendiente para la sesión que lanza
+
+- Informar a Javier de la divergencia 19 y de su propuesta para `karpo-fw-go`, junto con la 18.
+- Decidir si se reescribe la historia por la ruta de `46f6088`.
+- No he empujado ni abierto la PR.
+
+## Ficheros
+
+- `src/main/java/io/github/jhermoso/karpo/fw/domain/UUID.java`
+- `src/main/java/io/github/jhermoso/karpo/fw/domain/vocab/URL.java`
+- `src/test/java/io/github/jhermoso/karpo/fw/domain/UUIDTest.java`
+- `src/test/java/io/github/jhermoso/karpo/fw/domain/vocab/URLTest.java`
+- `docs/correspondencias.md` (filas 6 y 19, §4.3)
+- `docs/trabajo/dominio/consultas.md` (línea 9)
+- `README.md`
+- `BACKLOG.md`
+
+Hallazgos:
+- [auditor-construccion] Los cuatro hallazgos de la vuelta anterior están bien resueltos; lo que impide aprobar es un único fallo nuevo, del mismo tipo que el de `URL.of` de la vuelta 1 (entrada exótica mal tratada por un validador) y que el propio constructor deja apuntado como «sin cubrir» para UUID: el texto UTF-16 mal formado (un sustituto suelto, U+D800–U+DFFF sin pareja) no se rechaza ni está probado ni anotado. Incumple «cada cambio de comportamiento tiene su prueba, también el caso negativo», «fidelidad» (divergencia sin fila en `docs/correspondencias.md`) y «la revisión de corrección no deja hallazgos abiertos». Ejecutado contra `target/classes` de `6e6662b` y contra Go 1.27.0 con la copia fijada: (a) `Email.of("a\uD800@x.com")` y `Email.of("a@x\uDC00.com")` se ACEPTAN y el valor guarda el sustituto suelto. `MailAddrSpec.java:184` (`isMultibyte`: `r >= 0x80`) da por bueno cualquier `char`, y la traducción de `consumeAtom` (`MailAddrSpec.java:86`) omitió la comprobación de codificación que sí hace Go (`net/mail` `message.go:700`, «invalid utf-8 in address»); la cabecera del fichero no la lista entre lo no portado. Go rechaza el caso análogo: `NewEmail("a\xed\xa0\x80@x.com")` da `email/format`. Un `Email` así no se puede escribir en UTF-8 sin convertirse en otra dirección (`a?@x.com`). (b) `URL.of` convierte el sustituto suelto en `?`, que es el delimitador de consulta: `Vocab.java:39` usa `getBytes(UTF_8)`, que lo sustituye por 0x3F, y `GoUrl.java:236` analiza ya esa cadena. `URL.of("http://x.com/a\uD800b")` devuelve `http://x.com/a?b`, y `URL.of("http://good.com\uD800.evil.com/")` devuelve `http://good.com?.evil.com/` con `host()` = `good.com`. Go, con los bytes mal formados análogos, conserva la estructura (`http://x.com/a%ED%A0%80b`; el host sigue incluyendo `.evil.com`). (c) `UUID.parse` (`UUID.java:84`) sí rechaza siempre, pero por el camino de 36 bytes el mensaje cita `?` en vez del carácter recibido; sin prueba.
+- [auditor-construccion] Qué hace falta para aprobar: (1) `Email.of` rechaza con `email/format` toda cadena con un sustituto suelto (parte local y dominio), con su prueba negativa; (2) `URL.of` deja de convertirlo en `?`: lo coherente con la divergencia 19 es rechazarlo con `url/format` (no se puede escribir y volver a leer), con prueba que incluya `http://good.com\uD800.evil.com/` y un caso en ruta, consulta y usuario; (3) una prueba de `UUID.parse` con sustituto suelto (36 y 32 bytes) que fije el rechazo y el texto citado; (4) una fila en `docs/correspondencias.md` §3 que diga qué hace el dominio con UTF-16 mal formado, que no tiene equivalente exacto en Go: rechazado en `Email`, `URL` y `UUID`; pasa tal cual en texto libre (`Name`, `Description`…), igual que Go deja pasar bytes que no son UTF-8 (`NewName("Ana\xed\xa0\x80")` se acepta); y `Envelopes.envelopeKey` (`Envelopes.java:54`), cuya huella trata todos los sustitutos sueltos como `?`. Si alguno de los dos primeros se quisiera dejar como está en vez de corregirlo, tiene que ir como divergencia justificada por complejidad innecesaria e informada a Javier; rechazar un sustituto suelto son pocas líneas, así que no veo esa justificación. (5) Repetir `verify` y PIT de `domain` y `domain.vocab` y actualizar las cifras del README y de §4.3.
+- [auditor-construccion] Para el registro, comprobado por mí en esta vuelta y conforme (no impide aprobar): `.\mvnw.cmd -q verify` con JDK 25.0.5.1 y Maven 3.9.16 sobre `6e6662b`: código 0, sin salida, árbol limpio. JaCoCo: `internal` 103/103, `domain` 306/308, `domain.spec` 329/329, `domain.vocab` 1.231/1.235, `domain.traits` 91/91 (coincide con el README). PIT de `domain.vocab`: 1.125 mutantes, 1.110 muertos, 9 supervivientes, 1 sin cobertura, 5 por tiempo agotado, en las mismas líneas que §4.3 (`GoUrl` 291/361/371/379, `GoNetip` 69/132, `MailAddrSpec` 40/57/191/193; `Money` 114/119/123 y `Vocab` 64/66). PIT de `domain`: 165 de 165 muertos; en mi primera pasada un mutante (`ValidationException.java:51`) salió `RUN_ERROR` por un corte del socket del proceso hijo de PIT («Connection reset», 0 pruebas ejecutadas), y al repetir la pasada murió: fue un fallo de infraestructura, no del código. Diferencial Go↔Java con 48.863 entradas de `UUID.parse` (con no ASCII insertado, sustituido y con llaves): mismo resultado en todas; 3.640 mensajes difieren sólo en lo que dice la divergencia 6 (`%q` escapa U+0085, U+00A0, U+200B y U+FEFF). Con 1.628 URL: 1.188 iguales y 440 distintas, todas con zona IPv6 no ASCII (divergencia 19: Go acepta con `Parsed()` nil, Java `url/format`); ninguna excepción del JDK. Las seis citas de UUID y las cuatro URL de la entrega coinciden con Go 1.27.0. 6,8 millones de llamadas con cadenas adversas a las 17 fábricas de texto del dominio: sólo salen excepciones del dominio. Las 40 pruebas de Go figuran en `docs/correspondencias.md` §4.1; única dependencia, JUnit en pruebas; `src/main` sólo importa el JDK; ningún enlace relativo roto; ninguna ruta local en los ficheros versionados (sólo las tres líneas que describen la búsqueda); los dos commits van en español y con la línea de coautoría. No ejecutado por mí: PIT de `internal`, `domain.spec` y `domain.traits` (su código no cambia desde `7ec3359`; di por buenas las salidas de las 15:49–15:52, posteriores a ese commit: 92/92, 262/262 y 53/53 muertos) y la repetición de `domain.vocab` con `-DtimeoutFactor=4 -Dthreads=1` (mi pasada, con los valores por defecto, da los mismos cinco `TIMED_OUT`, y el informe del constructor también).
+
+# Asesor — directrices para la vuelta 3 de «dominio»
+
+**Recomendación:** haz exactamente los cinco puntos del auditor, pero trata el hallazgo como una clase entera (UTF-16 mal formado en todo el dominio), no como tres casos. Las dos suspensiones han sido del mismo tipo: una entrada exótica que un validador trata mal, y que el auditor encuentra con un barrido diferencial. Aprobarás si tu propio barrido llega antes que el suyo y cada resultado queda corregido o fijado con prueba y fila.
+
+He leído el código de `6e6662b`; no he ejecutado nada. Lo que afirmo sobre Go 1.27 (`net/mail`, `NewName`) lo tomo del informe del auditor.
+
+## 1. Un solo ayudante, en `internal/GoText`
+
+- Añade `GoText.isWellFormed(String)`: verdadero si la cadena no tiene ningún sustituto suelto.
+- Forma que recomiendo (opinión): `s.codePoints().noneMatch(cp -> Character.getType(cp) == Character.SURROGATE)`.
+  - `String.codePoints()` entrega cada sustituto suelto como su propio valor y cada par bien formado como un punto suplementario (Javadoc de `CharSequence.codePoints`).
+  - No lleva comparaciones de rango, así que PIT no genera mutantes de frontera equivalentes.
+- Pruebas en `GoTextTest`:
+  - Rechaza: alto suelto al final, alto seguido de algo que no es bajo, bajo suelto al principio, par invertido (`\uDC00\uD800`).
+  - Acepta: cadena vacía, ASCII, U+D7FF, U+E000 y un par válido (U+1F600).
+- No uses `getBytes` ni `CharsetEncoder` para detectarlo: `getBytes(UTF_8)` sustituye en silencio por `?`, y ese es el origen del fallo.
+
+## 2. `Email` (punto 1 del auditor)
+
+- Pon la comprobación en `MailAddrSpec.parseAddress`, al principio: si la cadena no está bien formada, `Optional.empty()`. `Email` ya lo convierte en `email/format`.
+- Es el equivalente de la comprobación «invalid utf-8 in address» de `consumeAtom` en Go. Dilo en un comentario y corrige la cabecera del fichero, que hoy no dice que esa comprobación falte ni que esté adaptada.
+- No toques `isMultibyte` (`MailAddrSpec.java:184`). Con la comprobación previa ya sólo ve caracteres bien formados, y cambiarlo crearía mutantes nuevos.
+- Pruebas en `EmailTest`:
+  - Negativas: `a\uD800@x.com`, `a@x\uDC00.com`, alto suelto justo antes de `@`, bajo suelto al principio. Código `email/format` y texto del mensaje.
+  - Positiva: una dirección con un par válido, con el resultado que dé Go 1.27 para esa misma entrada. Sin ella, el mutante «rechaza todo sustituto» sobrevive.
+
+## 3. `URL` (punto 2 del auditor)
+
+- En `URL.of`, tras `trimSpace` y antes de `GoUrl.parse`: `if (!GoText.isWellFormed(t)) throw rejected(t);`.
+- Es coherente con la divergencia 19: lo que no se puede escribir y volver a leer no es una URL.
+- Pruebas en `URLTest`, todas con `url/format` y el texto del mensaje:
+  - `http://good.com\uD800.evil.com/` (host).
+  - Un caso en ruta, otro en consulta, otro en usuario (`http://u\uD800@x.com/`) y otro en fragmento.
+  - Positiva: par válido en la ruta, que se acepta y sale escapado como en Go.
+- Deja escrito en el Javadoc de `Vocab.bytes` (`Vocab.java:36`) que un sustituto suelto sale como `?` y que quien llama debe haberlo rechazado antes o aceptar sólo ASCII.
+- Los otros llamadores de `Vocab.bytes` son `IBAN.java:14`, `CheckDigits.java:67` y `DocumentRules.java:39`. Sólo dan por bueno letras y dígitos ASCII, así que `?` nunca valida. No hace falta cambiarlos, pero sí una prueba negativa en cada uno:
+  - `IBAN.of`.
+  - `Identification.of`, con la regla genérica y con una española.
+  - `CheckDigits.validate`.
+- Comprueba que sus mensajes citan la entrada recibida y no la vista por bytes con `?`.
+
+## 4. `UUID.parse` (punto 3 del auditor)
+
+- Tras quitar las llaves y antes de `getBytes` (`UUID.java:84`): `if (!GoText.isWellFormed(t)) throw malformed(t);`.
+- Así el mensaje cita lo recibido sin llaves, con el carácter tal cual y nunca `?`. Es una decisión nuestra, porque Go no tiene equivalente exacto; va en la fila nueva.
+- Pruebas con el mensaje exacto (`"malformed uuid \"" + t + "\""`):
+  - 35 ASCII más un sustituto, con los guiones en su sitio. Hoy da 36 bytes con `?`.
+  - 33 ASCII más un sustituto. Son los 36 bytes del análogo de Go.
+  - Las dos variantes de 32.
+  - Una entre llaves.
+- Ajusta la fila 6 de `docs/correspondencias.md`: «corta en bytes como Go» deja de valer para el texto mal formado; remite a la fila nueva.
+
+## 5. Barrido propio antes de entregar
+
+- Programa desechable fuera del repositorio.
+- Entradas: una válida por fábrica, con un sustituto alto suelto, uno bajo suelto y un par invertido, cada uno insertado y sustituido en cada posición.
+- Destinos: las 17 fábricas de texto y las funciones públicas que reciben `String` (`Envelopes.clipBytes`, `Envelopes.envelopeKey`, `CheckDigits.validate`, `Phone` con código por defecto, `spec.TextField`).
+- Clasifica cada resultado en uno de tres grupos, y ninguno más:
+  - rechazado con excepción del dominio;
+  - pasa tal cual, conservando el sustituto;
+  - transformado.
+- No puede quedar ninguno en «transformado» fuera de `envelopeKey`. Tampoco puede salir una excepción del JDK.
+- Cada grupo lleva al menos una prueba JUnit que lo fija. Para «pasa tal cual» basta `Name`, `Description` y `Tag`, o lo que salga del barrido.
+- Pon las cifras del barrido en la entrega.
+
+## 6. Fila 20 en `docs/correspondencias.md` §3 (punto 4 del auditor)
+
+Contenido mínimo:
+
+- **Qué es.** Un `String` de Java puede llevar un sustituto suelto; un `string` de Go no tiene equivalente exacto. Lo más parecido son bytes que no son UTF-8.
+- **Rechazado.** `Email` (`email/format`), `URL` (`url/format`) y `UUID` (`malformed uuid`, citando lo recibido). Añade los que el barrido confirme: `IBAN`, `Identification`, códigos ISO, `Phone`, `Date`, decimales.
+- **Pasa tal cual.** El texto libre (`Name`, `Description`, `Remark` y lo que confirme el barrido), igual que Go acepta `NewName("Ana\xed\xa0\x80")`. Las medidas lo cuentan como un punto de código y 3 bytes (`GoText.runeCount`, `GoText.utf8Length`).
+- **`Envelopes.envelopeKey` (`Envelopes.java:54`).** Para identidades de más de 64 bytes, la huella trata todo sustituto suelto como `?`. Dos identidades mal formadas que sólo difieran en el sustituto dan la misma clave, y también coinciden con la que lleva un `?` literal en ese sitio. Go distingue los bytes. Fíjalo con una prueba de caracterización.
+- **Sobre `envelopeKey`, opinión.** Documentarlo y fijarlo basta, que es lo que pide el auditor. Quien controla la identidad ya puede repetirla, así que la colisión no da nada nuevo. Corregirlo exigiría una codificación propia y más superficie. Anótalo en `BACKLOG.md` e infórmalo a Javier como divergencia aceptada, junto con la 18 y la 19.
+
+## 7. Cierre y cifras (punto 5 del auditor)
+
+- `.\mvnw.cmd -q verify` sobre el commit final, con JDK 25.
+- PIT de los cinco paquetes, no sólo de `domain` y `domain.vocab`:
+  - `internal` cambia (`GoText`), y `domain.spec` y `domain.traits` dependen de él.
+  - Así desaparece el apartado «no ejecutado».
+- `internal` y `domain` deben seguir al 100 % de mutantes muertos.
+- En `domain.vocab`, los supervivientes deben ser los mismos diez de §4.3 y los mismos cinco `TIMED_OUT`. Si aparece uno nuevo, mátalo con una prueba; no lo declares equivalente.
+- Todas las cifras de JaCoCo y PIT del README y de §4.3 salen del commit final. En la vuelta 2 las de JaCoCo eran de un `verify` anterior a los commits; no lo repitas.
+- Si un mutante sale `RUN_ERROR` por «Connection reset», repite la pasada y dilo. Al auditor ya le pasó con `ValidationException.java:51`.
+- Comprueba otra vez: ninguna ruta local en lo versionado, `src/main` sólo importa el JDK, commits en español con la línea de coautoría.
+- No toques `02-plan.md` ni `PULSO.md`.
+
+## 8. En la entrega
+
+- Tabla hallazgo → fichero y línea → prueba que lo fija.
+- Resultado del barrido del punto 5, con cifras.
+- Diferencial con Go de las pruebas positivas nuevas (pares válidos en `Email` y `URL`).
+- Pendientes para la sesión que lanza: divergencias 18, 19 y 20, y la historia con la ruta de `46f6088`.
+
+## Ficheros
+
+- `src/main/java/io/github/jhermoso/karpo/fw/internal/GoText.java`
+- `src/main/java/io/github/jhermoso/karpo/fw/domain/vocab/MailAddrSpec.java` (líneas 38, 86 y 184, y la cabecera)
+- `src/main/java/io/github/jhermoso/karpo/fw/domain/vocab/URL.java` (línea 27)
+- `src/main/java/io/github/jhermoso/karpo/fw/domain/vocab/Vocab.java` (línea 36)
+- `src/main/java/io/github/jhermoso/karpo/fw/domain/UUID.java` (línea 84)
+- `src/main/java/io/github/jhermoso/karpo/fw/domain/Envelopes.java` (línea 54)
+- `docs/correspondencias.md` (filas 6 y 20, §4.3)
+- `README.md`
+- `BACKLOG.md`
