@@ -3,6 +3,7 @@ package io.github.jhermoso.karpo.fw.domain.vocab;
 import io.github.jhermoso.karpo.fw.domain.FieldError;
 import io.github.jhermoso.karpo.fw.domain.ValidationException;
 import io.github.jhermoso.karpo.fw.internal.GoText;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
@@ -25,6 +26,31 @@ final class Vocab {
     /** Las palabras de una lista separada por espacios. */
     static Set<String> words(String list) {
         return Set.copyOf(GoText.fields(list));
+    }
+
+    /**
+     * La cadena vista byte a byte: cada {@code char} del resultado es un byte de su UTF-8. Los
+     * algoritmos de Go miden y trocean por bytes; con esta vista, {@code length()}, {@code charAt}
+     * y {@code substring} hacen lo mismo. Una cadena ASCII es su propia vista.
+     */
+    static String bytes(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) >= 0x80) {
+                return new String(s.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+            }
+        }
+        return s;
+    }
+
+    /** Dice si s no está vacía y sólo tiene mayúsculas ASCII. */
+    static boolean letters(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < 'A' || c > 'Z') {
+                return false;
+            }
+        }
+        return !s.isEmpty();
     }
 
     /** Dice si s no está vacía y sólo tiene mayúsculas ASCII y dígitos. */

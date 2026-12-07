@@ -41,6 +41,16 @@ class VocabTest {
     }
 
     @Test
+    void lettersIsUpperCaseAsciiLetters() {
+        assertTrue(Vocab.letters("AZ"));
+        assertFalse(Vocab.letters(""));
+        for (String bad : List.of("@", "[", "a", "1", "Ñ")) {
+            assertFalse(Vocab.letters(bad), bad);
+            assertFalse(Vocab.letters("A" + bad), bad);
+        }
+    }
+
+    @Test
     void digitsIsAsciiDigits() {
         assertTrue(Vocab.digits("0123456789"));
         assertTrue(Vocab.digits("0"));
