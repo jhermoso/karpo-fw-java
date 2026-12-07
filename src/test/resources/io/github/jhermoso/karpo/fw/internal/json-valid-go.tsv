@@ -198,7 +198,7 @@
 "\"\\u00ff\""	true
 "\"\\u00fg\""	false
 "\"\\u00Ff\""	true
-"[\",1] "	false
+"[\"\\u,1] "	false
 "\"\\a"	false
 "\"\\u0041"	false
 "[-"	false
