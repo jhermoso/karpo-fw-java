@@ -1,0 +1,90 @@
+{
+  "approved": {
+    "eventId": "0190a5f0-0000-7000-8000-000000000001",
+    "occurredAt": "2026-03-04T05:06:07Z",
+    "aggregateType": "approval.request",
+    "aggregateId": "0190a5f0-0000-7000-8000-0000000000aa",
+    "aggregateVersion": 2,
+    "company": "0190a5f0-0000-7000-8000-0000000000c0",
+    "action": "purchases.supplier.block",
+    "target": {
+      "type": "purchases.supplier",
+      "id": "42"
+    },
+    "payload": {
+      "reason": "impago"
+    },
+    "requestedBy": "0190a5f0-0000-7000-8000-0000000000d0",
+    "resolvedBy": "0190a5f0-0000-7000-8000-0000000000e0",
+    "comment": "vale"
+  },
+  "cancelled": {
+    "eventId": "0190a5f0-0000-7000-8000-000000000001",
+    "occurredAt": "2026-03-04T05:06:07Z",
+    "aggregateType": "approval.request",
+    "aggregateId": "0190a5f0-0000-7000-8000-0000000000aa",
+    "aggregateVersion": 2,
+    "company": "0190a5f0-0000-7000-8000-0000000000c0",
+    "action": "purchases.supplier.block",
+    "target": {
+      "type": "purchases.supplier",
+      "id": "42"
+    },
+    "requestedBy": "0190a5f0-0000-7000-8000-0000000000d0",
+    "resolvedBy": "0190a5f0-0000-7000-8000-0000000000d0"
+  },
+  "rejected": {
+    "eventId": "0190a5f0-0000-7000-8000-000000000001",
+    "occurredAt": "2026-03-04T05:06:07Z",
+    "aggregateType": "approval.request",
+    "aggregateId": "0190a5f0-0000-7000-8000-0000000000aa",
+    "aggregateVersion": 2,
+    "company": "0190a5f0-0000-7000-8000-0000000000c0",
+    "action": "purchases.supplier.block",
+    "target": {
+      "type": "purchases.supplier",
+      "id": "42"
+    },
+    "requestedBy": "0190a5f0-0000-7000-8000-0000000000d0",
+    "resolvedBy": "0190a5f0-0000-7000-8000-0000000000e0",
+    "comment": "no"
+  },
+  "requested": {
+    "eventId": "0190a5f0-0000-7000-8000-000000000001",
+    "occurredAt": "2026-03-04T05:06:07Z",
+    "aggregateType": "approval.request",
+    "aggregateId": "0190a5f0-0000-7000-8000-0000000000aa",
+    "aggregateVersion": 1,
+    "company": "0190a5f0-0000-7000-8000-0000000000c0",
+    "action": "purchases.supplier.block",
+    "target": {
+      "type": "purchases.supplier",
+      "id": "42"
+    },
+    "payload": {
+      "reason": "impago",
+      "n": [
+        1,
+        2.50,
+        true,
+        null
+      ]
+    },
+    "reason": "impago",
+    "requestedBy": "0190a5f0-0000-7000-8000-0000000000d0"
+  },
+  "requestedNoPayload": {
+    "eventId": "0190a5f0-0000-7000-8000-000000000001",
+    "occurredAt": "2026-03-04T05:06:07Z",
+    "aggregateType": "approval.request",
+    "aggregateId": "0190a5f0-0000-7000-8000-0000000000aa",
+    "aggregateVersion": 1,
+    "company": "0190a5f0-0000-7000-8000-0000000000c0",
+    "action": "purchases.supplier.block",
+    "target": {
+      "type": "purchases.supplier",
+      "id": "42"
+    },
+    "requestedBy": "0190a5f0-0000-7000-8000-0000000000d0"
+  }
+}
