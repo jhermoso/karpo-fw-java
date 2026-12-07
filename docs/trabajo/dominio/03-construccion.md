@@ -1,11 +1,11 @@
 # Entrega del constructor — tarea «dominio» (vuelta 3, UTF-16 mal formado)
 
-Los cinco puntos del auditor están resueltos y `carril/dominio` queda en `14f3e37`, con el árbol limpio. `.\mvnw.cmd -q verify` termina con código 0 y sin salida sobre ese commit, con JDK 25.0.5.1 y Maven 3.9.16.
+Los cinco puntos del auditor están resueltos y `carril/dominio` queda en `c4c2ed8`, con el árbol limpio. `.\mvnw.cmd -q verify` termina con código 0 y sin salida sobre ese commit, con JDK 25.0.5.1 y Maven 3.9.16.
 
-Hay dos commits nuevos sobre `6e6662b`, en español y con la línea de coautoría:
+Hay dos commits nuevos sobre `4ff91bd`, en español y con la línea de coautoría:
 
-- `641bb5f`: código y pruebas.
-- `14f3e37`: `docs/correspondencias.md`, `README.md` y `BACKLOG.md`.
+- `7b0548f`: código y pruebas.
+- `c4c2ed8`: `docs/correspondencias.md`, `README.md` y `BACKLOG.md`.
 
 ## Hallazgo → código → prueba
 
@@ -54,8 +54,8 @@ Ejecutado con un programa desechable fuera del repositorio. Java coincide en tod
 ## Comandos y resultados
 
 - `.\mvnw.cmd -v`: Java version 25.0.5.1, Maven 3.9.16.
-- `.\mvnw.cmd -q verify` sobre `14f3e37`: código 0, sin salida. Las cifras de JaCoCo son de esta ejecución.
-- PIT 1.30.2 de los cinco paquetes, uno a uno, sobre `641bb5f`: código 0 los cinco. `14f3e37` sólo añade documentación, así que `src` es idéntico.
+- `.\mvnw.cmd -q verify` sobre `c4c2ed8`: código 0, sin salida. Las cifras de JaCoCo son de esta ejecución.
+- PIT 1.30.2 de los cinco paquetes, uno a uno, sobre `7b0548f`: código 0 los cinco. `c4c2ed8` sólo añade documentación, así que `src` es idéntico.
 - Ningún `RUN_ERROR` ni «Connection reset» en las cinco pasadas; no hizo falta repetir ninguna.
 
 | Paquete | Líneas (JaCoCo) | Ramas | Mutantes | Muertos | Supervivientes | Sin cobertura | Tiempo agotado |
@@ -86,7 +86,7 @@ Ejecutado con un programa desechable fuera del repositorio. Java coincide en tod
 ## Pendiente para la sesión que lanza
 
 - Informar a Javier de las divergencias 18, 19 y 20. De la 20, en particular, la colisión de la huella de `envelopeKey` con identidades mal formadas de más de 64 bytes: está aceptada, fijada con prueba y anotada en `BACKLOG.md`.
-- Decidir si se reescribe la historia por la ruta local que sigue en `46f6088`. La rama no está empujada.
+- Decidir si se reescribe la historia por la ruta local que sigue en `59dbb14`. La rama no está empujada.
 - No he empujado ni abierto la PR.
 
 ## Ficheros

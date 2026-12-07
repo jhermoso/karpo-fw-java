@@ -1,5 +1,5 @@
 # Pulso de Karpo Java (framework)
-Actualizado: 2026-12-07 · por: sesión del dominio · commit: 14f3e37
+Actualizado: 2026-12-07 · por: sesión del dominio · commit: c4c2ed8
 ## Hecho últimamente
 - 2026-12-07 · Dominio portado a Java 25 (`domain`, `vocab`, `spec`, `traits`) con sus pruebas, cobertura de JaCoCo por encima del 80 % y mutación medida paquete a paquete; `docs/correspondencias.md` recoge cada divergencia con Go · carril/dominio
 - 2026-12-07 · Añadido el envoltorio de Maven (mvnw, Maven 3.9.16) para construir sin instalar nada · 06af52c
@@ -19,7 +19,7 @@ Actualizado: 2026-12-07 · por: sesión del dominio · commit: 14f3e37
 - Dar por buenas las desviaciones respecto a Go: sin valores cero (ausencia con `Optional`), los `record` validan al construirse, un `null` donde Go tolera nil lanza excepción, sin envolturas de errores, y sin cancelación ni plazo en el contexto
 - Dar por buenas las diferencias de texto y Unicode: el JDK 25 usa Unicode 16 y Go 1.27 usa Unicode 17, y las divergencias 18, 19 y 20 (región con espacio, URL que no se vuelve a leer, texto UTF-16 mal formado) son más estrictas que Go
 - Decidir si se proponen a karpo-fw-go los dos rechazos que Java ya aplica (`"ES -MD"` y `http://[fe80::1%25ñ]/`); mientras Go no cambie, los dos frameworks discrepan en esos casos
-- Decidir antes del primer push si se reescribe la historia de la rama: el commit 46f6088 lleva una ruta local de la carpeta de trabajo y el repositorio es público
+- Decidir antes del primer push si se reescribe la historia de la rama: el commit 59dbb14 lleva una ruta local de la carpeta de trabajo y el repositorio es público
 ## Demo
 - `.\mvnw.cmd -q verify` (con JAVA_HOME apuntando a un JDK 25) compila el dominio y pasa sus 419 pruebas con cobertura y falla si baja del 80 %; la mutación se lanza por paquete con PIT
 - Todavía no hay aplicación, persistencia ni HTTP que ejecutar
