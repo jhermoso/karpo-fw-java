@@ -294,7 +294,7 @@ dice si el comportamiento de Go se conserva.
 | 15 | `raise` y `newEventMeta` son `protected`; en Go `Raise` y `NewEventMeta` son exportados. Además, los métodos de `BaseAggregateRoot` son `final` | Go no tiene `protected` y necesita exportarlos para que un agregado de otro paquete los alcance por incrustación; siempre los llama el propio agregado. Que sean `final` protege la versión y los eventos pendientes, que en Go nadie puede sustituir | No (más estricto) |
 | 16 | `ValidPeriod` acepta `from` = 0001-01-01T00:00Z; Go lo rechaza con `from/required` porque es el valor cero de `time.Time` (`period.go:31`) | En Java la ausencia es `null` (C4), que sí da `from/required`; ese `Instant` es un valor como otro | No |
 | 17 | Una `ValidationException` sin errores de campo se trata en `Validation.merge` y en `validateAll` como «otro error». Coincide con Go para `fmt.Errorf("%w…", ErrValidation)`; difiere sólo para un `&ValidationError{}` vacío, que Go aplanaría a nada. El constructor con datos rechaza la lista vacía: el equivalente del literal vacío es el constructor sin argumentos | Java no distingue las dos cosas con una sola clase por categoría; en la referencia el `ValidationError` vacío sólo lo construye una prueba | En parte |
-| 18 | `RegionCode.country()` devuelve un `CountryCode` validado y normalizado. Go devuelve los caracteres anteriores al guion tal cual, sin validar (`regulation.go:35-39`): para una región como `"ES -MD"`, que las dos implementaciones aceptan, Go da el país `"ES "` y Java `"ES"` | En Java no se puede construir un `CountryCode` sin validar (C4, C6), y un código de país con un espacio no iguala a ningún país | No |
+| 18 | `RegionCode.country()` devuelve un `CountryCode` validado y normalizado. `NewRegionCode` valida el país con `NewCountryCode`, que recorta espacios (`country.go:29`), pero guarda el código sin recortar (`regulation.go:13-22`), y `Country()` devuelve los caracteres anteriores al guion tal cual, sin pasar por el constructor (`regulation.go:35-38`). Para una región con un espacio antes del guion, como `"ES -MD"`, que las dos implementaciones aceptan y guardan igual, hay tres resultados distintos: (a) `country()`: Go da `"ES "`, que no iguala a ningún país, y Java `"ES"`; (b) `RegulationSource` con países `[ES]` y esa región: Go lo rechaza con `regions/scope` y Java lo acepta; (c) `appliesInRegion` de un origen con países `[ES]` y sin regiones: Go da falso y Java verdadero. Lo fija `RegulationTest#regionWithSpaceBeforeTheDashBelongsToItsCountry`. Común a las dos: `"ES -MD"` y `"ES-MD"` son regiones distintas | En Java no se puede construir un `CountryCode` sin validar (C4, C6). Es un defecto de Go (su documentación dice que la parte del país debe ser un `CountryCode` válido); rechazar la entrada sería lo limpio, pero cambia las entradas aceptadas y eso le toca primero a Go (`BACKLOG.md`) | No |
 
 ## 4. Pruebas
 
@@ -386,6 +386,34 @@ filas y exige el mismo resultado: el mismo valor o el mismo error (campo, códig
 
 Las pruebas corren con la región turca (`tr-TR`), para que ninguna conversión de caja dependa de
 la región del equipo.
+
+### 4.3 Mutación: los mutantes de `domain.vocab` que no mueren
+
+PIT 1.30.2, paquete a paquete (2026-12-07). En `internal`, `domain`, `domain.spec` y
+`domain.traits` mueren todos. En `domain.vocab`, de 1.123 mutantes mueren 1.108; los otros 15
+están examinados uno a uno. Las líneas son las del fichero en esa fecha.
+
+Diez son **equivalentes**: ninguna entrada los distingue, así que ninguna prueba puede matarlos.
+Están en el código traducido de Go, que se conserva literal para poder cotejarlo con el original;
+no se reescribe para quitarlos. Si alguno resultara distinguible, se mata con una fila más en la
+tabla de Go correspondiente (§4.2), no cambiando el código.
+
+| Fichero y línea | Mutación | Por qué ninguna entrada lo distingue |
+|---|---|---|
+| `GoUrl.java:291` (`parseNoFragment`) | `slash < 0` → `slash <= 0` | La línea está dentro de `if (!rest.startsWith("/"))`: la primera barra nunca está en la posición 0 |
+| `GoUrl.java:361` (`parseHost`) | `closeBracketIdx < 0` → `<= 0` | Se llega con `[` en la posición 0, así que el último `]` nunca está en la 0 |
+| `GoUrl.java:371` (`parseHost`), sin cobertura | `return null` → `return ""` | Inalcanzable: `validOptionalPort` sólo deja pasar la cadena vacía o `:` y dígitos, y desescapar eso no puede fallar |
+| `GoUrl.java:379` (`parseHost`) | `zoneIdx >= 0` → `zoneIdx > 0` | Sólo cambia cuando lo que hay entre corchetes empieza por `%25`. Por las dos ramas el resultado es nulo o un texto que empieza por `%`, y `GoNetip.parseAddr` rechaza toda cadena cuyo primer carácter sea `%`: la URL se rechaza igual |
+| `GoNetip.java:69` (`parseIPv4Fields`) | `s.charAt(i - 1)` → `s.charAt(i + 1)` | Dos puntos seguidos se rechazan igual: el original lo ve en el segundo punto (el anterior es un punto) y el mutante en el primero (el siguiente lo es). Los extremos los cubren antes `i == 0` e `i == s.length() - 1`, así que el índice nunca se sale. Todos los rechazos devuelven lo mismo |
+| `GoNetip.java:132` (`parseIPv6`) | `(acc << 4) + (c - '0')` → `(acc << 4) - (c - '0')` | Del valor de un grupo sólo se observa `is4In6`: si el grupo es cero y si es `ffff`. Para los 69.904 grupos posibles de 1 a 4 dígitos hexadecimales, el original y el mutante coinciden en las dos preguntas (comprobado por enumeración, fuera del repositorio) |
+| `MailAddrSpec.java:40` (`parseAddress`) | quita `p.skipSpace()` | `consumeAddrSpec` empieza saltándose los espacios, y una cadena de sólo espacios da «no hay dirección» por los dos caminos |
+| `MailAddrSpec.java:57` (`consumeAddrSpec`) | quita `skipSpace()` | Su único llamante, `parseAddress`, acaba de saltárselos |
+| `MailAddrSpec.java:191` (`isDtext`) | `return false` → `return true` para `[`, `]` y `\` | `]` nunca llega a `isDtext` (el bucle sale antes). Un literal con `[` o `\` se rechaza después igualmente, porque tiene que ser una dirección IP sin zona y `GoNetip` sólo admite dígitos hexadecimales, `.` y `:` |
+| `MailAddrSpec.java:193` (`isDtext`) | `return isVchar(r)` → `return true` | Lo mismo: un carácter no visible dentro del literal hace que no sea una dirección IP |
+
+Cinco acaban por **tiempo agotado**, que PIT cuenta como detectados: convierten un bucle en
+infinito. Son `Money.java:114`, `:119` y `:123` (`allocate`: el reparto del resto no llega nunca al
+total) y `Vocab.java:64` y `:66` (`unbytes`: el índice no avanza).
 
 ## 5. Pendiente
 

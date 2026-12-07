@@ -4,6 +4,7 @@ import static io.github.jhermoso.karpo.fw.domain.vocab.Invalid.assertInvalid;
 import static io.github.jhermoso.karpo.fw.domain.vocab.Invalid.assertValidation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -51,6 +52,38 @@ class RegulationTest {
             assertInvalid("region", "iso3166_2", "invalid country in region \"" + bad + "\"", () -> RegionCode.of(bad));
         }
         assertThrows(NullPointerException.class, () -> RegionCode.of(null));
+    }
+
+    /**
+     * Divergencia 18 de docs/correspondencias.md. Las dos implementaciones aceptan un espacio antes
+     * del guion y lo conservan en el valor, pero Go deja ese espacio en el país de la región y Java
+     * no: de ahí salen los tres resultados distintos que fija esta prueba.
+     */
+    @Test
+    void regionWithSpaceBeforeTheDashBelongsToItsCountry() {
+        RegionCode spaced = RegionCode.of("ES -MD");
+        assertEquals("ES -MD", spaced.value());
+        assertEquals("ES -MD", RegionCode.of(" es -md ").value());
+        // Go: Country() es "ES ", que no iguala a ningún país.
+        assertEquals(CountryCode.SPAIN, spaced.country());
+        // Rareza común a las dos implementaciones: no es la misma región que "ES-MD".
+        assertNotEquals(MD, spaced);
+
+        Name name = Name.of("Ley 37/1992 del IVA");
+        // Go lo rechaza con regions/scope; Java lo acepta.
+        RegulationSource listed = RegulationSource.of(name, List.of(CountryCode.SPAIN), List.of(spaced), false,
+            Optional.empty());
+        assertTrue(listed.appliesInRegion(spaced));
+        assertFalse(listed.appliesInRegion(MD));
+        // Sin regiones listadas decide el país: Go da falso para España; Java, verdadero.
+        RegulationSource spain = RegulationSource.of(name, List.of(CountryCode.SPAIN), List.of(), false,
+            Optional.empty());
+        assertTrue(spain.appliesInRegion(spaced));
+        RegulationSource portugal = RegulationSource.of(name, List.of(PT), List.of(), false, Optional.empty());
+        assertFalse(portugal.appliesInRegion(spaced));
+        // El país sigue mandando: la misma región fuera de los países listados se rechaza.
+        assertInvalid("regions", "scope", "region ES -MD is outside the listed countries",
+            () -> RegulationSource.of(name, List.of(PT), List.of(spaced), false, Optional.empty()));
     }
 
     @Test

@@ -22,3 +22,6 @@ Lo que se sabe que falta y no entra en la tarea en curso. Cada línea dice de d�
 - **Avisos de licencia en el artefacto:** incluir `THIRD-PARTY-NOTICES.md` en el `jar` cuando se
   publique un artefacto.
 - **Capa HTTP:** decidir cómo se presenta una `ValidationException` sin errores de campo.
+- **Proponer en `karpo-fw-go` que `NewRegionCode` rechace el espacio antes del guion** (`"ES -MD"`):
+  hoy lo acepta y `Country()` devuelve un país que no existe. Cuando Go lo cambie, Java le sigue y
+  la divergencia 18 de `docs/correspondencias.md` desaparece.
