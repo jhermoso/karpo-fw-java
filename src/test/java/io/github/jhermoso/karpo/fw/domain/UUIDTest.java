@@ -1,0 +1,188 @@
+package io.github.jhermoso.karpo.fw.domain;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+class UUIDTest {
+
+    @Test
+    void formatParseAndVersion() {
+        UUID u = UUID.generate();
+        assertFalse(u.isZero());
+        byte[] b = u.bytes();
+        assertEquals(7, (b[6] & 0xFF) >> 4, "version 7");
+        assertEquals(2, (b[8] & 0xFF) >> 6, "RFC 9562 variant");
+
+        String s = u.toString();
+        String compact = s.substring(0, 8) + s.substring(9, 13) + s.substring(14, 18) + s.substring(19, 23) + s.substring(24);
+        for (String form : List.of(s, "{" + s + "}", compact)) {
+            assertEquals(u, UUID.parse(form), form);
+        }
+        assertThrows(InvalidIdentityException.class, () -> UUID.parse("not-a-uuid"));
+    }
+
+    @Test
+    void isMonotonic() {
+        UUID prev = UUID.generate();
+        for (int i = 0; i < 10000; i++) {
+            UUID next = UUID.generate();
+            assertTrue(next.toString().compareTo(prev.toString()) > 0, "uuid " + i + " not increasing");
+            prev = next;
+        }
+    }
+
+    @Test
+    void generateCarriesTheCurrentTimeInItsFirst48Bits() {
+        long before = System.currentTimeMillis();
+        UUID u = UUID.generate();
+        long after = System.currentTimeMillis();
+        long millis = u.mostSigBits() >>> 16;
+        // El reloj del generador nunca retrocede, así que puede ir por delante del sistema, no por detrás.
+        assertTrue(millis >= before, "timestamp " + millis + " before " + before);
+        assertTrue(millis <= after + 10_000, "timestamp " + millis + " far after " + after);
+    }
+
+    @Test
+    void generateFromEightThreadsNeverRepeats() throws Exception {
+        Set<UUID> seen = ConcurrentHashMap.newKeySet();
+        try (ExecutorService pool = Executors.newFixedThreadPool(8)) {
+            List<Future<?>> tasks = new ArrayList<>();
+            for (int t = 0; t < 8; t++) {
+                tasks.add(pool.submit(() -> {
+                    for (int i = 0; i < 5000; i++) {
+                        seen.add(UUID.generate());
+                    }
+                }));
+            }
+            for (Future<?> task : tasks) {
+                task.get();
+            }
+        }
+        assertEquals(40_000, seen.size());
+    }
+
+    @Test
+    void sequencerCountsWithinAMillisecondAndNeverGoesBack() {
+        UUID.Sequencer seq = new UUID.Sequencer();
+        long t = 0x0123_4567_89ABL;
+        assertEquals((t << 16) | 0x7000, seq.next(t), "first of a millisecond: counter 0");
+        assertEquals((t << 16) | 0x7001, seq.next(t), "same millisecond: counter 1");
+        assertEquals((t << 16) | 0x7002, seq.next(t - 5), "clock went back: same millisecond, counter goes on");
+        assertEquals(((t + 1) << 16) | 0x7000, seq.next(t + 1), "new millisecond: counter back to 0");
+        assertEquals(((t + 1) << 16) | 0x7001, seq.next(t + 1));
+    }
+
+    @Test
+    void sequencerMovesToTheNextMillisecondWhenTheCounterRunsOut() {
+        UUID.Sequencer seq = new UUID.Sequencer();
+        long t = 1_000;
+        long last = seq.next(t);
+        for (int i = 1; i <= 0x0FFF; i++) {
+            long next = seq.next(t);
+            assertTrue(next > last);
+            last = next;
+        }
+        assertEquals((t << 16) | 0x7FFF, last, "counter 4095 is the last of the millisecond");
+        assertEquals(((t + 1) << 16) | 0x7000, seq.next(t), "the 4097th takes the next millisecond");
+        assertEquals(((t + 1) << 16) | 0x7001, seq.next(t + 1), "and the real next millisecond goes on counting");
+    }
+
+    @Test
+    void generateFillsTheLowHalfWithRandomBits() {
+        UUID a = UUID.generate();
+        UUID b = UUID.generate();
+        assertNotEquals(a.leastSigBits(), b.leastSigBits());
+        assertNotEquals(0x8000_0000_0000_0000L, a.leastSigBits());
+    }
+
+    @Test
+    void withVariantSetsTheTwoHighBits() {
+        assertEquals(0x8000_0000_0000_0000L, UUID.withVariant(0));
+        assertEquals(0xBFFF_FFFF_FFFF_FFFFL, UUID.withVariant(-1));
+        assertEquals(0x8000_0000_0000_0001L, UUID.withVariant(0x4000_0000_0000_0001L));
+    }
+
+    @Test
+    void parseAcceptsUpperCaseAndBraces() {
+        UUID u = UUID.parse("0190A5F4-ABCD-7000-8000-00000000000F");
+        assertEquals("0190a5f4-abcd-7000-8000-00000000000f", u.toString());
+        assertEquals(0x0190A5F4ABCD7000L, u.mostSigBits());
+        assertEquals(0x800000000000000FL, u.leastSigBits());
+        assertEquals(u, UUID.parse("{0190a5f4abcd70008000-00000000000f".replace("-", "")));
+        assertEquals(u, UUID.parse("0190a5f4abcd7000800000000000000f}"));
+        assertEquals(UUID.NIL, UUID.parse("00000000-0000-0000-0000-000000000000"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        // entrada | lo que Go cita en el mensaje (la cadena en el punto en que falla)
+        "not-a-uuid | not-a-uuid",
+        "'' | ''",
+        "{0190a5f4-zzzz-7000-8000-000000000001} | 0190a5f4zzzz70008000000000000001",
+        "{{0190a5f4-abcd-7000-8000-000000000001} | {0190a5f4-abcd-7000-8000-000000000001",
+        "0190a5f4-abcd-7000-8000-000000000001}} | 0190a5f4-abcd-7000-8000-000000000001}",
+        "0190a5f4+abcd-7000-8000-000000000001 | 0190a5f4+abcd-7000-8000-000000000001",
+        "0190a5f4-abcd+7000-8000-000000000001 | 0190a5f4-abcd+7000-8000-000000000001",
+        "0190a5f4-abcd-7000+8000-000000000001 | 0190a5f4-abcd-7000+8000-000000000001",
+        "0190a5f4-abcd-7000-8000+000000000001 | 0190a5f4-abcd-7000-8000+000000000001",
+        "0190a5f4abcd7000800000000000000g | 0190a5f4abcd7000800000000000000g",
+        "g190a5f4abcd70008000000000000001 | g190a5f4abcd70008000000000000001",
+        "0190a5f4abcd700080000000000000 | 0190a5f4abcd700080000000000000",
+        "0190a5f4abcd7000800000000000000001 | 0190a5f4abcd7000800000000000000001",
+        "0190a5f4abcd700080000000000000ñ | 0190a5f4abcd700080000000000000ñ",
+        "0190a5f4abcd7000800000000000000ñ | 0190a5f4abcd7000800000000000000ñ",
+    })
+    void parseRejectsMalformedInputQuotingWhatGoQuotes(String input, String quoted) {
+        InvalidIdentityException e = assertThrows(InvalidIdentityException.class, () -> UUID.parse(input));
+        assertEquals("invalid identity: malformed uuid \"" + quoted + "\"", e.getMessage());
+    }
+
+    @Test
+    void fromBytesAndBytes() {
+        byte[] raw = new byte[16];
+        for (int i = 0; i < 16; i++) {
+            raw[i] = (byte) (0xF0 + i);
+        }
+        UUID u = UUID.fromBytes(raw);
+        assertEquals("f0f1f2f3-f4f5-f6f7-f8f9-fafbfcfdfeff", u.toString());
+        assertArrayEquals(raw, u.bytes());
+
+        byte[] copy = u.bytes();
+        copy[0] = 0;
+        assertArrayEquals(raw, u.bytes(), "bytes() must not expose internal state");
+        raw[0] = 0;
+        assertEquals("f0f1f2f3-f4f5-f6f7-f8f9-fafbfcfdfeff", u.toString());
+
+        assertEquals("invalid identity: uuid requires 16 bytes, got 15",
+            assertThrows(InvalidIdentityException.class, () -> UUID.fromBytes(new byte[15])).getMessage());
+        assertEquals("invalid identity: uuid requires 16 bytes, got 17",
+            assertThrows(InvalidIdentityException.class, () -> UUID.fromBytes(new byte[17])).getMessage());
+    }
+
+    @Test
+    void nilIsZeroAndBaseUuidIsItself() {
+        assertTrue(UUID.NIL.isZero());
+        assertEquals("00000000-0000-0000-0000-000000000000", UUID.NIL.toString());
+        assertFalse(new UUID(0, 1).isZero());
+        assertFalse(new UUID(1, 0).isZero());
+        UUID u = UUID.generate();
+        assertSame(u, u.baseUuid());
+        assertNotEquals(u, UUID.generate());
+    }
+}
