@@ -95,15 +95,301 @@ Reglas:
 | `GoText.quote` | `%q` de `fmt` |
 | `GoText.isControl`, `containsControl` | `unicode.IsControl`, `strings.ContainsFunc(s, unicode.IsControl)` |
 
+### 2.2 `domain` (Go `pkg/domain`)
+
+| Go | Java |
+|---|---|
+| `Identifier` (`IsZero`, `String`) | `Identifier` (`isZero()`, `toString()`) |
+| `UUIDBacked.BaseUUID`, `LongBacked.BaseLong`, `DateBacked.BaseDate` | `UUIDBacked.baseUuid()`, `LongBacked.baseLong()`, `DateBacked.baseDate()` (devuelve `LocalDate`) |
+| `UUID` (`[16]byte`) | `record UUID(long mostSigBits, long leastSigBits)`; el valor cero es `UUID.NIL` |
+| `NewUUID` | `UUID.generate()` (UUID v7 monótono) |
+| `ParseUUID`, `MustParseUUID` | `UUID.parse` (C6) |
+| `UUIDFromBytes`, `UUID.Bytes` | `UUID.fromBytes`, `bytes()` |
+| `UUID.IsZero`, `BaseUUID`, `String` | `isZero()`, `baseUuid()`, `toString()` |
+| `UUID.MarshalText`, `UnmarshalText` | `toString()` y `UUID.parse` (C8) |
+| `LongID` (`IsZero`, `BaseLong`, `String`) | `record LongID(long value)` (`isZero()`, `baseLong()`, `toString()`) |
+| Identificadores con tipo propio (`type PartyID struct{ domain.UUID }`, por incrustación) | Clases base `UuidIdentifier` y `LongIdentifier` (añadido, divergencia 10): igualdad por clase exacta y valor |
+| `Entity[ID]` (`ID`) | `Entity<ID>` (`id()`) |
+| `BaseEntity`, `NewBaseEntity` | `abstract class BaseEntity<ID>` con constructor protegido |
+| `SameIdentity` | `Entity.sameIdentity(a, b)` |
+| `AggregateRoot[ID]` (`AggregateType`, `Version`, `PendingEvents`, `ClearEvents`, método sellado) | `sealed interface AggregateRoot<ID>` que sólo permite `BaseAggregateRoot` (C12) |
+| `BaseAggregateRoot`, `NewBaseAggregateRoot` | `abstract class BaseAggregateRoot<ID>` con constructor protegido; sus métodos son `final` |
+| `AggregateType`, `Version`, `IsNew`, `PendingEvents`, `ClearEvents` | `aggregateType()`, `version()`, `isNew()`, `pendingEvents()` (copia inmutable), `clearEvents()` |
+| `Raise`, `NewEventMeta` (método) | `raise`, `newEventMeta()`, `protected` (divergencia 15) |
+| `MarkPersisted` | `AggregateRoot.markPersisted(agg, version)` |
+| `Event` (`EventType`, `Meta`) | `Event` (`eventType()`, `meta()`) |
+| `EventMeta` (struct) | `record EventMeta(eventId, occurredAt, Optional aggregateType, Optional aggregateId, OptionalLong aggregateVersion)` |
+| `NewEventMeta()` de paquete | `EventMeta.create()` |
+| `EventMeta.Meta()` (para satisfacer `Event` por incrustación) | Desaparece: un evento Java es un `record` con un componente `meta` |
+| `Clock`, `Now`, `SetClock` y su función de restauración | `java.time.InstantSource` (C14), `DomainClock.now()`, `DomainClock.set(source)` y `DomainClock.Restore` (`AutoCloseable`) |
+| `ClipBytes`, `EnvelopeKey`, `MaxEnvelopeKey` | `Envelopes.clipBytes`, `Envelopes.envelopeKey`, `Envelopes.MAX_ENVELOPE_KEY` |
+| `ErrNotFound`, `ErrConflict`, `ErrValidation`, `ErrRuleViolation`, `ErrUnauthorized`, `ErrForbidden`, `ErrInvalidIdentity`, `ErrUnsupported` | `NotFoundException`, `ConflictException`, `ValidationException`, `RuleViolationException`, `UnauthorizedException`, `ForbiddenException`, `InvalidIdentityException`, `UnsupportedException`, todas bajo `DomainException` (§1.1) |
+| `NotFoundError`, `NotFound(kind, id)` | `new NotFoundException(kind, id)`; `kind()`, `id()` |
+| `ConflictError`, `Conflict(kind, id, expectedVersion, reason)` | `new ConflictException(kind, id, expectedVersion, reason)`; `kind()`, `id()`, `expectedVersion()`, `reason()` |
+| `ValidationError` (`Errors`), `FieldError` | `new ValidationException(List<FieldError>)`, `errors()`; `record FieldError(field, code, message)` |
+| `RuleViolationError` (`Code`, `Message`), `Violation(code, message)` | `new RuleViolationException(code, message)`; `code()`, `message()` |
+| `Error()`, `Is()` de cada tipo de error | `getMessage()` (mismo texto) y la propia jerarquía de clases |
+| `Validation` (`Add`, `Require`, `Merge`, `HasErrors`, `Err`) | `Validation` (`add`, `require`, `merge`, `hasErrors`, `error()` que devuelve `Optional<ValidationException>`); añadidos `attempt` y `throwIfInvalid` (divergencia 10) |
+| `Factory[T, P]` (`Create`) | `@FunctionalInterface Factory<T, P>` (`create(ctx, params)`) |
+| `FactoryFunc`, `UnitOfWorkFunc`, `ValidatorFunc` | Desaparecen (C11) |
+| `Validator[T]` (`Validate`), `ValidateAll` | `Validator<T>` (`validate`), `Validator.validateAll(candidate, validators...)` |
+| `DefaultPageSize`, `MaxPageSize` | `PageRequest.DEFAULT_PAGE_SIZE`, `PageRequest.MAX_PAGE_SIZE` |
+| `PageRequest[T]`, `NewPageRequest`, `Normalize`, `Offset` | `record PageRequest<T>(number, size, sort)`, `PageRequest.of`; siempre normalizada (la normalización la hace el constructor); `offset()` |
+| `Page[T]`, `NewPage`, `MapPage` | `record Page<T>(items, total, number, size, totalPages)`, `Page.of`, `page.map(fn)` |
+| `ReadRepository`, `WriteRepository`, `Repository` | Las mismas tres interfaces; el contexto es el primer parámetro (C1); `find(ctx, spec)` sin orden equivale al variádico vacío |
+| `UnitOfWork.Do` | `UnitOfWork.run(ctx, work)` (`do` es palabra reservada) |
+| `Equaler[T]` | Desaparece (C9) |
+| `context.Context` (biblioteca estándar) | `Context`, `Context.Key<T>` (C1) |
+
+### 2.3 `domain.spec` (Go `pkg/domain/spec`)
+
+| Go | Java |
+|---|---|
+| `Expr` (interfaz con método sellado) | `sealed interface Expr` con sus siete `record` |
+| `Op` y `Op.String()` | `enum Op`; `text()` y `toString()` dan el texto de Go |
+| `Compare`, `AndExpr`, `OrExpr`, `NotExpr`, `Const`, `AnyExpr`, `CustomExpr` | `record` del mismo nombre; las partes ausentes son `Optional` y las listas, copias inmutables |
+| `Walk`, `Format` | `Exprs.walk`, `Exprs.format` (divergencia 5) |
+| `Specification[T]` (`IsSatisfiedBy`, `Expr`) | `Specification<T>` (`isSatisfiedBy`, `expr()`) |
+| `Spec[T]` | `final class Spec<T>` |
+| `New` | `Spec.of(expr, predicate)` (`new` es palabra reservada) |
+| `All`, `None`, `From`, `Custom` | `Spec.all()`, `Spec.none()`, `Spec.from(s)`, `Spec.custom(name, predicate, args...)` |
+| Funciones `And`, `Or`, `Not` | `Spec.allOf(...)`, `Spec.anyOf(...)`, `Spec.not(s)` |
+| Métodos `And`, `Or`, `Not` | `and(...)`, `or(...)`, `not()` |
+| Valor cero de `Spec` (lo satisface todo) | `Spec.all()` |
+| `Comparable`, `Ordered`, `OrderedBy`, `Text`, `Time`, `Optional`, `Collection`, `OptionalTime` | `Fields.comparable`, `ordered`, `orderedBy`, `text`, `time`, `optional`, `collection`, `optionalTime` |
+| `Field[T, V]` (`Name`, `Value`, `Eq`, `Ne`, `In`, `NotIn`) | `Field<T, V>` (`name`, `value`, `eq`, `ne`, `in`, `notIn`) |
+| `OrderedField` (`Gt`, `Ge`, `Lt`, `Le`, `Between`, `Asc`, `Desc`) | `OrderedField<T, V>`, que extiende `Field` (en Go lo incrusta) |
+| `CompareField` | `CompareField<T, V>` (mismos métodos) |
+| `TextField` (`Contains`, `StartsWith`, `EndsWith`, `EqualFold`, `ContainsFold`) | `TextField<T>`, que extiende `OrderedField<T, String>` |
+| `TimeField` (`Eq`, `After`, `AtOrAfter`, `Before`, `AtOrBefore`, `Between`, `Asc`, `Desc`) | `TimeField<T>` sobre `Instant` |
+| `OptionalField` (`IsNull`, `IsNotNull`, `Eq`, `In`); el captador devuelve `*V` | `OptionalField<T, V>`; el captador devuelve `Optional<V>` |
+| `CollectionField` (`Any`, `None`, `IsEmpty`) | `CollectionField<T, C>`; `any()`/`none()` sin argumento equivalen a `Any(nil)`/`None(nil)` |
+| `OptionalTimeField` (`IsNull`, `IsNotNull`, `After`, `AtOrAfter`, `Before`, `AtOrBefore`) | `OptionalTimeField<T>` |
+| `Order[T]`, `Order.Compare`, `CompareAll` | `Order<T>`, `compare(a, b)`, `Order.compareAll(orders, a, b)` |
+
+### 2.4 `domain.vocab` (Go `pkg/domain/vocab`)
+
+Reglas que valen para toda la tabla y no se repiten en cada fila: `NewX`/`MustX` → `X.of` (C6);
+`String()` → `toString()`; `MarshalText`/`UnmarshalText` → `toString()` y la fábrica (C8);
+`MarshalJSON`/`UnmarshalJSON` (`Money`, `ValidPeriod`) quedan pendientes de la serialización (§5);
+`IsZero()` desaparece salvo en `Premises` (C4); `Equal` → `equals` (C9).
+
+| Go | Java |
+|---|---|
+| `Name`, `NewName`, `MustName`, `NameMaxLength`, `EqualFold`, `CapitalizeWords` | `record Name(String value)`, `Name.of`, `Name.MAX_LENGTH`, `equalFold`, `Name.capitalizeWords` |
+| `Description`, `DescriptionMaxLength`; `Remark`, `RemarkMaxLength` | `record Description`, `Description.MAX_LENGTH`; `record Remark`, `Remark.MAX_LENGTH` |
+| `Tag`, `NewTag` | `record Tag(String value)`, `Tag.of`, `Tag.MAX_LENGTH` |
+| `TagSet`, `NewTagSet`, `TagSetOf`, `Tags`, `Len`, `Contains`, `With`, `Without` | `TagSet`, `TagSet.of(labels...)`, `TagSet.ofTags`, `tags()`, `size()`, `contains`, `with`, `without`; el valor cero es `TagSet.EMPTY` |
+| `CountryCode`, `Spain` | `record CountryCode`, `CountryCode.SPAIN` |
+| `CurrencyCode`, `EUR`, `USD`, `GBP`, `MinorUnits` | `record CurrencyCode`, `CurrencyCode.EUR`/`USD`/`GBP`, `minorUnits()` |
+| `LanguageCode` | `record LanguageCode` |
+| `RegionCode`, `Country` | `record RegionCode`, `country()` (divergencia 18) |
+| `RegulationSource` (struct), `NewRegulationSource`, `AppliesIn`, `AppliesInRegion` | `record RegulationSource`, `RegulationSource.of`, `appliesIn`, `appliesInRegion`; añadido `withDescription` (divergencia 10) |
+| `Premises`, `MaxPremisesPiece`, `Normalized(prefix)` | `record Premises`, `Premises.MAX_PIECE`, `normalized(prefix)`; `normalized()` es `Normalized("")`; conserva `isZero()` |
+| `Actor`, `SystemActor`, `NewActor`, `IsSystem` | `Actor`, `Actor.SYSTEM`, `Actor.of`, `isSystem()` |
+| `FactReference`, `NewFactReference` | `record FactReference(factId, typeCode)`, `FactReference.of`, `FactReference.MAX_TYPE_CODE` |
+| `Decimal` (alias de `shopspring/decimal`) | `java.math.BigDecimal` (C13) |
+| `ParseDecimal`, `MustDecimal` | `Decimals.parse` |
+| `DecimalFromInt` | `BigDecimal.valueOf(long)` |
+| `StringMinPlaces` | `Decimals.stringMinPlaces` |
+| `CompareDecimal` | `BigDecimal.compareTo` |
+| Métodos de `decimal.Decimal` que usa el paquete: `String`, `StringFixed`, `Round`, `Div`, `Equal`, `IntPart` | `Decimals.toPlain`, `toFixed`, `round` (mitad lejos de cero), `divide` (16 decimales, `Decimals.DIVISION_PRECISION`), `equal`, `intPart` |
+| `Money`, `NewMoney`, `MustMoney`, `Zero`, `ErrCurrencyMismatch` | `record Money(amount, currency)`, `Money.of(BigDecimal, CurrencyCode)`, `Money.of(String, String)`, `Money.zero`, `Money.CURRENCY_MISMATCH` |
+| `Amount`, `Currency`, `IsZeroAmount`, `IsNegative` | `amount()`, `currency()`, `isZeroAmount()`, `isNegative()` |
+| `Add`, `Sub`, `Mul`, `Neg`, `Round`, `Cmp`, `Allocate` | `add`, `subtract`, `multiply`, `negate`, `round`, `compare`, `allocate(long...)` |
+| `Percentage`, `NewPercentage`, `MustPercentage`, `PercentageFromFraction` | `record Percentage(points)`, `Percentage.of(BigDecimal)`, `Percentage.of(String)`, `Percentage.ofFraction` |
+| `Points`, `Fraction`, `Within`, `Of`, `AddTo`, `ChainedDiscount` | `points()`, `fraction()`, `within`, `applyTo`, `addTo`, `Percentage.chainedDiscount` |
+| `Date`, `NewDate`, `MustDate`, `ParseDate`, `DateOf`, `Today(loc)` | `record Date(LocalDate value)`, `Date.of(year, month, day)`, `Date.parse`, `Date.of(Instant, ZoneId)`, `Date.today()` / `Date.today(ZoneId)` |
+| `Year`, `Month`, `Day`, `BaseDate`, `AddDays`, `AddMonths`, `Weekday`, `DaysUntil`, `Before`, `After` | `year()`, `month()`, `day()`, `baseDate()`, `addDays`, `addMonths`, `weekday()`, `daysUntil` (divergencia 13), `before`, `after` |
+| `Time(loc)`, `BaseTime` | `toInstant(ZoneId)`, `toInstant()` |
+| `Date.Compare`, `CompareDates` | `compareTo` (`Date` es `Comparable<Date>`) |
+| `ValidPeriod`, `NewValidPeriod`, `OpenPeriodFrom`, `OpenPeriodNow`, `PeriodBetweenDates` | `record ValidPeriod(from, Optional to)`, `ValidPeriod.of`, `openFrom`, `openNow`, `betweenDates` |
+| `From`, `To`, `IsOpenEnded`, `IsEmpty`, `IsActiveAt`, `IsActive`, `HasExpiredAt`, `HasExpired`, `Duration`, `Overlaps`, `CloseAt` | `from()`, `to()`, `isOpenEnded()`, `isEmpty()`, `isActiveAt`, `isActive()`, `hasExpiredAt`, `hasExpired()`, `duration()` (`Optional<Duration>`), `overlaps`, `closeAt` |
+| `CheckDigitKeys`, `ValidCheckDigit` y su retorno `(valid, known)`, `NormalizeDocumentNumber` | `CheckDigits.keys()`, `CheckDigits.check` con `CheckDigits.Result` (`VALID`, `INVALID`, `UNKNOWN_KEY`), `CheckDigits.normalizeDocumentNumber` |
+| `DocumentKind` (cadena con seis constantes) | `record DocumentKind(String value)` con seis constantes; conjunto abierto, como en Go |
+| `DocumentRule`, `RegisterDocumentRule` | `@FunctionalInterface DocumentRule`, `DocumentRules.register` |
+| `Identification`, `NewIdentification` | `record Identification(kind, country, number)`, `Identification.of` |
+| `IBAN`, `NewIBAN`, `Country`, `Formatted` | `record IBAN(String value)`, `IBAN.of`, `country()`, `formatted()` |
+| `Phone`, `NewPhone`, `NewPhoneWithDefault`, `MustPhone`, `CallingCode`, `NationalNumber`, `Formatted` | `Phone`, `Phone.of(s)`, `Phone.of(s, defaultCallingCode)`, `callingCode()`, `nationalNumber()`, `formatted()` |
+| `Email`, `NewEmail`, `MustEmail`, `LocalPart`, `Domain` | `record Email(String value)`, `Email.of`, `Email.MAX_LENGTH`, `localPart()`, `domain()`. **Procedencia:** análisis: porte traducido de `net/mail` y de `net/netip` (direcciones IP) de Go 1.27.0, BSD-3-Clause; véase `THIRD-PARTY-NOTICES.md` |
+| `URL`, `NewURL`, `MustURL`, `Parsed()` | `URL`, `URL.of`, `scheme()`, `host()`, `toURI()` (divergencia 3). **Procedencia:** análisis: porte traducido de `net/url` y de `net/netip` (direcciones IP) de Go 1.27.0, BSD-3-Clause; véase `THIRD-PARTY-NOTICES.md` |
+| Ayudantes no exportados `invalid`, `quote` | `Vocab.invalid`, `Vocab.quote` (acceso de paquete) |
+
+Clases con acceso de paquete que no corresponden a un símbolo de `vocab`: `MailAddrSpec` (la parte
+de `net/mail.ParseAddress` que reconoce una dirección sin nombre), `GoUrl` (`net/url.Parse` y
+`URL.String`), `GoNetip` (`netip.ParseAddr`), y los ayudantes de `Vocab` para tratar una cadena
+byte a byte como hace Go (`bytes`, `unbytes`) y para clasificar caracteres ASCII (`letters`,
+`alnum`, `digits`, `words`).
+
+### 2.5 `domain.traits` (Go `pkg/domain/traits`)
+
+| Go | Java |
+|---|---|
+| `Named` (`Name`) | `Named` (`name()`) |
+| `Describable` (`Description`), `Commentable` (`Remark`) | `Describable` (`Optional<Description> description()`), `Commentable` (`Optional<Remark> remark()`) |
+| `Regulated` (`RegulationSource`, `ValidPeriod`), `Temporal` (`ValidPeriod`) | `Regulated`, `Temporal`: `validPeriod()` tiene la misma firma en las dos, así que una clase las implementa con un solo método |
+| `Activatable` (`IsActive`), `TestMarked` (`IsTest`), `Snapshotter` (`AuditSnapshot`) | `Activatable` (`isActive()`), `TestMarked` (`isTest()`), `Snapshotter` (`Map<String, Object> auditSnapshot()`) |
+| `Activation` (valor cero activo), `RestoredActivation`, `IsActive`, `Activate`, `Deactivate` | `new Activation()`, `Activation.restored`, `isActive()`, `activate()`, `deactivate()` |
+| `Validity`, `NewValidity`, `ValidPeriod`, `IsValidAt`, `IsCurrentlyValid`, `HasExpired`, `ExpiresWithin`, `ExpireAt`, `Reopen` | `new Validity(period)`, `validPeriod()`, `isValidAt`, `isCurrentlyValid()`, `hasExpired()`, `expiresWithin`, `expireAt` (devuelve si cambió; lanza `ValidationException`), `reopen()` |
+| `TestFlag`, `RestoredTestFlag`, `IsTest`, `MarkAsTest`, `UnmarkAsTest`, `SetTest` | `new TestFlag()`, `TestFlag.restored`, `isTest()`, `markAsTest()`, `unmarkAsTest()`, `setTest` |
+| `AuditStamp` (struct; los campos de modificación pueden ser cero) | `record AuditStamp(createdAt, createdBy, Optional modifiedAt, Optional modifiedBy)` |
+| `Audited`, `RestoredAudit`, `AuditStamp`, `CreatedAt`, `CreatedBy`, `ModifiedAt`, `ModifiedBy` | `new Audited()`, `Audited.restored`, y los cinco accesores, que devuelven `Optional` (vacío hasta el primer sello) |
+| `Auditable` (`AuditStamp` y el método no exportado `stamp`) | `Auditable` (`audited()`, `auditStamp()` por defecto); el sellado se conserva porque `Audited.stamp` tiene acceso de paquete (C12); `audited()` es un añadido (divergencia 10) |
+| `Stamp(x, actor, at)` | `Auditable.stamp(x, actor, at)`; `at.UTC()` no aplica a `Instant` (C14) |
+| `FieldChange` (`Field`, `Old`, `New`) | `record FieldChange(field, Optional oldValue, Optional newValue)` (`new` es palabra reservada) |
+| `Diff` | `FieldChange.diff(before, after)`; los mapas nil de Go son `Map.of()` |
+| Ayudante no exportado `equalValue` | `FieldChange.equalValue` (acceso de paquete; divergencia 14) |
+
+En Go un agregado incrusta el rasgo y hereda sus métodos. En Java guarda el componente en un campo
+y delega a mano en los métodos de la interfaz de lectura (lo escribirá el generador).
+
+### 2.6 Procedencia de las clases contenedoras y de los métodos que no se llaman como en Go
+
+Cada símbolo Java que no se llama como uno de Go es, o un añadido de la divergencia 10, o lo de
+esta tabla.
+
+| Java | A qué corresponde en Go |
+|---|---|
+| `Fields` (clase contenedora) | Las ocho funciones constructoras de `spec/field.go`: `Comparable`, `Ordered`, `OrderedBy`, `Text`, `Time`, `Optional`, `Collection`, `OptionalTime` |
+| `Exprs` | Funciones de paquete `Walk` y `Format` (`spec/expr.go`) |
+| `Spec.from`, `Spec.of`, `Spec.allOf`/`anyOf` | `From`, `New`, funciones `And`/`Or` (`spec/spec.go`) |
+| `CollectionField.any()`/`none()` sin argumento; `ReadRepository.find(ctx, spec)` | `Any(nil)`/`None(nil)`; el variádico `order...` vacío |
+| `Envelopes` | `ClipBytes`, `EnvelopeKey`, `MaxEnvelopeKey` (`envelope.go`) |
+| `DomainClock` y `DomainClock.Restore` | `Now`, `SetClock` y la función de restauración que devuelve (`clock.go`) |
+| `PageRequest.of`, `Page.of`, `Page.map` | `NewPageRequest`, `NewPage`, `MapPage` (`page.go`) |
+| `EventMeta.create()` | `NewEventMeta()` de paquete (`event.go:36-38`). `EventMeta.forAggregate` es añadido (divergencia 10) y `BaseAggregateRoot.newEventMeta()` corresponde al método `NewEventMeta` del agregado (`aggregate.go:65-71`) |
+| `UUID.NIL`, `TagSet.EMPTY` | Los valores cero `UUID{}` y `TagSet{}` |
+| `Vocab` (acceso de paquete) | Los ayudantes no exportados `invalid` (`vocab/doc.go:23-27`) y `quote` (`vocab/decimal.go:57`) |
+| `Decimals` | Funciones de `vocab/decimal.go` y los métodos de `decimal.Decimal` que el paquete usa (`String`, `StringFixed`, `Round`, `Div`, `Equal`, `IntPart`) |
+| `CheckDigits` y `CheckDigits.Result` | `CheckDigitKeys`, `ValidCheckDigit` y su retorno doble `(valid, known)`, `NormalizeDocumentNumber` |
+| `DocumentRules.register` | `RegisterDocumentRule` y el registro no exportado (`identification.go:33-48`) |
+| `Date.today()` / `Date.today(ZoneId)` | `Today(nil)` / `Today(loc)` |
+| `Premises.normalized()` | `Normalized("")` |
+| `Money.of(String, String)`, `Percentage.of(String)` | `MustMoney`, `MustPercentage` |
+| `Activation.restored`, `TestFlag.restored`, `Audited.restored` | `RestoredActivation`, `RestoredTestFlag`, `RestoredAudit` |
+| `Context` | `context.Context` (biblioteca estándar de Go; C1) |
+| `MailAddrSpec`, `GoUrl`, `GoNetip` (acceso de paquete) | Partes de `net/mail`, `net/url` y `net/netip` de la biblioteca estándar de Go 1.27.0, traducidas (`THIRD-PARTY-NOTICES.md`) |
+
 ## 3. Divergencias
 
-Se completa al cerrar la tarea.
+Todas por la misma razón admitida: reproducir a Go añadiría complejidad innecesaria. «Reproducido»
+dice si el comportamiento de Go se conserva.
+
+| N.º | Divergencia | Por qué | ¿Reproducido? |
+|---|---|---|---|
+| 1 | **Más estricto.** (a) Los `record` validan en su constructor (`Identification`, `FactReference`, `RegulationSource`, `ValidPeriod`); `PageRequest` siempre está normalizada; `Regulated` exige origen y periodo. (b) Un `null` donde Go tolera nil (`Raise(nil)`, `Walk(nil)`, `Format(nil)`, especificación nil, `SetClock(nil)`) lanza `NullPointerException`. (c) Regla general: todo `record` y toda clase rechaza componentes y elementos de lista `null`, y los literales de struct de Go admiten cualquier combinación de campos; alcanza a `AndExpr`, `OrExpr`, `NotExpr`, `AnyExpr`, `CustomExpr`, `EventMeta`, `AuditStamp`, `FieldChange` y `FieldError`, cuyas partes ausentes son `Optional` vacío, no `null`. (d) Casos con regla propia: `Compare` exige valor vacío si y sólo si el operador es `IS_NULL`/`IS_NOT_NULL`, y una colección si es `IN`/`NOT_IN` (`IllegalArgumentException`); `ValidationException(List)` rechaza la lista vacía (`IllegalArgumentException`; véase 17); `RegulationSource` con un `Optional` `null` lanza `NullPointerException` | Java no tiene literales de struct ni valores cero; tolerar `null` contradice C4; un `Compare` incoherente no lo construye ninguna función de `spec/field.go` y sólo podría romper a un traductor | No (más estricto) |
+| 2 | `errors.Is` a través de `errors.Join` y de envolturas: sin equivalente; las excepciones de dominio no se envuelven | Un ayudante que recorra causas y suprimidas invitaría a envolver | No |
+| 3 | `URL.Parsed()` queda en `scheme()`, `host()` y `toURI()`. `host()` es el de Go sin escapar; si lleva bytes que no forman UTF-8 (`http://x%80.com/`), cada uno se ve como U+FFFD, porque un `String` de Java no puede llevarlos. `toURI()` está vacío cuando `java.net.URI` no admite lo que Go sí | Exponer todo `url.URL` es portar su API entera sin usuario | En parte |
+| 4 | `spec`: `NaN` y cero negativo se comparan como en `Double.equals`/`compare`, no como en Go; `Fields.ordered` sobre `String` ordena por UTF-16 (`Fields.text` sí ordena como Go); `OrderedField` admite cualquier `Comparable` | Reproducirlo pide tratar cada tipo numérico aparte; los almacenes SQL tampoco coinciden entre sí | No |
+| 5 | `Exprs.format` escribe los valores con formato propio, no con `%#v` | Es sintaxis de Go; su uso son trazas y mensajes | No |
+| 6 | Mensajes: `GoText.quote` no escapa los no imprimibles fuera de ASCII como `%q`; donde Go escribe `%T` sale el nombre de clase Java. `UUID.parse` rechaza de entrada todo lo que no sea ASCII (Go mide en bytes y lo rechaza después, al no ser hexadecimal): el resultado es el mismo error, y el texto citado sólo puede diferir por lo dicho de `%q` | Tabla de imprimibles de Go; los nombres de tipo difieren por definición | No |
+| 7 | **Unicode 17 frente a Unicode 16.** Go 1.27.0 usa Unicode 17.0.0 y el JDK 25, Unicode 16. `GoText.equalFold` coincide con `strings.EqualFold` en todo Unicode 16. No reproducido, sólo lo añadido en Unicode 17: 28 pares de caja que Go convierte y pliega y Java no (U+A7CE/U+A7CF, U+A7D2/U+A7D3, U+A7D4/U+A7D5 y U+16EA0–U+16EB8 con U+16EBB–U+16ED3), que afectan a `equalFold`, `toUpper` y `toLower`; y 4.644 puntos que Go clasifica como letra y Java no, más 10 dígitos (U+11DE0–U+11DE9), que afectan a `Tag`. `isSpace` e `isControl` coinciden en todos los puntos | El JDK 25 no trae las tablas de Unicode 17; incluirlas a mano sería mantenerlas en el framework. Desaparece sola cuando el JDK de referencia pase a Unicode 17 | No, en lo añadido por Unicode 17 |
+| 8 | `Date`: años fuera de 0..9999 y medianoches que no existen por cambio de hora no se garantizan iguales | Go mismo no garantiza cuál de las dos horas devuelve | No garantizado |
+| 9 | Correo y URL: está garantizado lo que recorren las tablas generadas con Go (§4.2). Todas las filas se reproducen: no hubo que sacar ninguna. De las tablas de `net/url` se omiten al generarlas las entradas con bytes que no forman UTF-8, que un `String` de Java no puede representar. No se portan, porque `Email` nunca los acepta (Go devuelve una dirección distinta de la entrada): la parte local entre comillas, la forma `nombre <dirección>`, los grupos y los comentarios | Portar esos caminos sería traducir código cuyo resultado se descarta siempre | Sí, en lo que cubren las tablas |
+| 10 | Añadidos sin equivalente en Go: `Validation.attempt`, `Validation.throwIfInvalid`, `UuidIdentifier`/`LongIdentifier`, `EventMeta.forAggregate`, `RegulationSource.withDescription`, `Auditable.audited()`, el paquete `internal`. Las clases contenedoras y los métodos renombrados de §2.6 no son añadidos | Son la forma Java de algo que en Go hace el lenguaje (retorno de error, incrustación, literal de struct) | — |
+| 11 | **Excepción a C3:** `BaseEntity`/`BaseAggregateRoot` no reciben `Class<ID>`; el mensaje de identidad nula toma la clase del id recibido y, si el id es `null`, dice `identifier must not be zero` (Go escribe siempre el tipo, `entity.go:34-35`) | Pedir la clase en cada constructor sólo para un mensaje de error es complejidad innecesaria | En parte |
+| 12 | `Envelopes.clipBytes` con `n < 0` lanza `IllegalArgumentException`; Go entra en pánico por índice fuera de rango (`envelope.go:10-17`) | Mismo significado (error de programación), con la excepción idiomática | En lo esencial |
+| 13 | `Date.daysUntil` y `ValidPeriod.duration()` devuelven el valor real; Go pasa por `time.Duration`, que satura en unos 292 años (`date.go:103-105` da como mucho 106751 días; `period.go:102-107`) | Reproducir la saturación sería portar un límite de representación de Go | No (Java da el valor correcto) |
+| 14 | `equalValue` de `FieldChange.diff`: Go usa el método `Equal` por reflexión, luego `==` y, para lo no comparable, el texto de `fmt.Sprint` (`traits/helpers.go:12-27`); Java usa `compareTo` para dos `BigDecimal` y `Objects.deepEquals` para el resto. Difiere con valores no comparables de distinto tipo e igual texto (`[]int{1}` y `[]string{"1"}` son iguales en Go; `List.of(1)` y `List.of("1")` no lo son en Java), con colecciones que contengan decimales de distinta escala (`compareTo` sólo se aplica al valor suelto) y con tipos propios cuyo `Equal` difiera de su `equals` | El último recurso de Go depende del formato de `fmt`; `toString()` de Java no es equivalente. Los tipos del framework cumplen C9, así que el caso normal coincide | En el caso normal |
+| 15 | `raise` y `newEventMeta` son `protected`; en Go `Raise` y `NewEventMeta` son exportados. Además, los métodos de `BaseAggregateRoot` son `final` | Go no tiene `protected` y necesita exportarlos para que un agregado de otro paquete los alcance por incrustación; siempre los llama el propio agregado. Que sean `final` protege la versión y los eventos pendientes, que en Go nadie puede sustituir | No (más estricto) |
+| 16 | `ValidPeriod` acepta `from` = 0001-01-01T00:00Z; Go lo rechaza con `from/required` porque es el valor cero de `time.Time` (`period.go:31`) | En Java la ausencia es `null` (C4), que sí da `from/required`; ese `Instant` es un valor como otro | No |
+| 17 | Una `ValidationException` sin errores de campo se trata en `Validation.merge` y en `validateAll` como «otro error». Coincide con Go para `fmt.Errorf("%w…", ErrValidation)`; difiere sólo para un `&ValidationError{}` vacío, que Go aplanaría a nada. El constructor con datos rechaza la lista vacía: el equivalente del literal vacío es el constructor sin argumentos | Java no distingue las dos cosas con una sola clase por categoría; en la referencia el `ValidationError` vacío sólo lo construye una prueba | En parte |
+| 18 | `RegionCode.country()` devuelve un `CountryCode` validado y normalizado. Go devuelve los caracteres anteriores al guion tal cual, sin validar (`regulation.go:35-39`): para una región como `"ES -MD"`, que las dos implementaciones aceptan, Go da el país `"ES "` y Java `"ES"` | En Java no se puede construir un `CountryCode` sin validar (C4, C6), y un código de país con un espacio no iguala a ningún país | No |
 
 ## 4. Pruebas
 
-Se completa al cerrar la tarea.
+### 4.1 Las 40 pruebas de Go y su equivalente
+
+Regla de nombres: clase `<Tipo>Test` en el mismo paquete; el método se llama como la prueba de Go
+sin `Test` y en lowerCamel. Las tablas de Go son pruebas parametrizadas.
+
+**`domain_test.go` (11)**
+
+| Prueba de Go | JUnit | Lo que no se porta y por qué |
+|---|---|---|
+| `TestUUID_FormatParseAndVersion` | `UUIDTest#formatParseAndVersion` | — |
+| `TestUUID_IsMonotonic` | `UUIDTest#isMonotonic` | — |
+| `TestTypedIdentifiers` | `IdentifierTest#typedIdentifiers` | Ida y vuelta JSON: pendiente de la serialización; se porta por texto (`toString`/`parse`) |
+| `TestEntity_RejectsZeroIdentityAndComparesByTypeAndID` | `EntityTest#rejectsZeroIdentityAndComparesByTypeAndId` | «nil tipado»: no existe en Java; el caso `null` sí |
+| `TestAggregate_EventsVersionAndMetadata` | `AggregateTest#eventsVersionAndMetadata` | — |
+| `TestAggregateRoot_TypeSafety` | `AggregateTest#typeSafety` | Es garantía de compilación: la prueba asigna el agregado a `AggregateRoot<OrderId>` |
+| `TestValidation_AccumulatesAndMerges` | `ValidationTest#accumulatesAndMerges` | — |
+| `TestErrors_MatchSentinels` | `DomainExceptionTest#matchSentinels` | El caso `errors.Join`: no aplica (divergencia 2). El caso `&domain.ValidationError{}` sí se porta, con `new ValidationException()` |
+| `TestPage` | `PageTest#page` | `Normalize()` se prueba como comportamiento del constructor |
+| `TestFactoryFunc` | `FactoryTest#factoryFunc` | Con lambda (C11) |
+| `TestValidators` | `ValidatorTest#validators` | — |
+
+**`spec/spec_test.go` (4)**
+
+| Prueba de Go | JUnit | Lo que no se porta y por qué |
+|---|---|---|
+| `TestFields_EvaluateInMemory` (29 casos) | `FieldsTest#evaluateInMemory` (parametrizada, 29 casos) | «zero spec» se porta con `Spec.all()`; «any nil», con `any()` sin argumento; «time eq other zone», construyendo el instante desde otra zona |
+| `TestComposition_BuildsFlatTranslatableTrees` | `SpecTest#compositionBuildsFlatTranslatableTrees` | — |
+| `TestOrder_TypedComparison` | `OrderTest#typedComparison` | — |
+| `TestOptionalTime` | `FieldsTest#optionalTime` | — |
+
+**`traits/traits_test.go` (5)**
+
+| Prueba de Go | JUnit | Lo que no se porta y por qué |
+|---|---|---|
+| `TestActivation` | `ActivationTest#activation` | — |
+| `TestValidity` | `ValidityTest#validity` | — |
+| `TestAuditStamp` | `AuditedTest#auditStamp` | `Location() == time.UTC`: no aplica a `Instant` |
+| `TestDiff` | `FieldChangeTest#diff` | Mapas nil → `Map.of()` |
+| `TestTestFlag` | `TestFlagTest#testFlag` | — |
+
+**`vocab/vocab_test.go` (19) y `vocab/premises_test.go` (1)**
+
+| Prueba de Go | JUnit | Lo que no se porta y por qué |
+|---|---|---|
+| `TestName` | `NameTest#name` | — |
+| `TestEmail` | `EmailTest#email` | — |
+| `TestPhone` | `PhoneTest#phone` | — |
+| `TestURL` | `URLTest#url` | `Parsed().Host` → `host()` |
+| `TestCountryAndCurrency` | `CountryAndCurrencyTest#countryAndCurrency` | — |
+| `TestMoney` | `MoneyTest#money` | JSON: pendiente de la serialización |
+| `TestChainedDiscount` | `PercentageTest#chainedDiscount` | — |
+| `TestStringMinPlaces` | `DecimalsTest#stringMinPlaces` | — |
+| `TestPercentage` | `PercentageTest#percentage` | — |
+| `TestDate` | `DateTest#date` | JSON: pendiente |
+| `TestValidPeriod` | `ValidPeriodTest#validPeriod` | JSON (dos comprobaciones): pendiente |
+| `TestTags` | `TagTest#tags` | — |
+| `TestIdentification` | `IdentificationTest#identification` | — |
+| `TestActorAndFactReference` | `ActorAndFactReferenceTest#actorAndFactReference` | — |
+| `TestDescriptionAndRemark` | `TextTest#descriptionAndRemark` | `var r vocab.Remark` cero: no aplica (la ausencia es `Optional.empty()`) |
+| `TestRegionAndRegulation` | `RegulationTest#regionAndRegulation` | `vocab.Description{}` → `Optional.empty()` |
+| `TestCheckDigits` | `CheckDigitsTest#checkDigits` | — |
+| `TestIBAN` | `IBANTest#iban` | — |
+| `TestParseDecimal_WithoutExponent` | `DecimalsTest#parseWithoutExponent` | — |
+| `TestPremises` | `PremisesTest#premises` | — |
+
+Total: 40 de 40 con equivalente. Nueve sub-casos no tienen equivalente y llevan su motivo arriba:
+las cinco comprobaciones de ida y vuelta JSON (`TestTypedIdentifiers`, `TestMoney`, `TestDate` y
+dos en `TestValidPeriod`), el nil tipado, `errors.Join`, `Location()` y el `Remark` cero.
+
+### 4.2 Tablas generadas con Go
+
+Además de las pruebas portadas, seis tablas fijan el comportamiento de lo que depende de la
+biblioteca estándar de Go o de algoritmos con muchos casos. Son la salida de ejecutar Go 1.27.0
+(no código derivado), se generaron con un programa desechable fuera del repositorio y están en
+`src/test/resources/io/github/jhermoso/karpo/fw/domain/vocab/`. Cada prueba recorre todas las
+filas y exige el mismo resultado: el mismo valor o el mismo error (campo, código y mensaje).
+
+| Tabla | Qué ejecuta en Go | Prueba que la recorre |
+|---|---|---|
+| `documents-go.tsv` | `ValidCheckDigit`, `NormalizeDocumentNumber`, `NewIdentification`, `NewIBAN`, `NewPhone` y `NewPhoneWithDefault` de `karpo-fw-go` | `GoDocumentsTableTest` |
+| `email-go.tsv` | `vocab.NewEmail` de `karpo-fw-go` | `EmailTest#everyRowOfTheGoTableGivesWhatGoGave` |
+| `url-go.tsv` | `vocab.NewURL` de `karpo-fw-go` | `URLTest#everyRowOfTheGoTableGivesWhatGoGave` |
+| `netip-go.tsv` | `netip.ParseAddr` | `GoNetipTest#everyRowOfTheGoTableGivesWhatGoGave` |
+| `url-raw-go.tsv` | `net/url.Parse` y `URL.String` | `GoUrlTest#everyRowOfTheGoTableGivesWhatGoGave` |
+| `mail-raw-go.tsv` | `net/mail.ParseAddress` | `MailAddrSpecTest#everyRowOfTheGoTableAgreesWithGo` |
+
+Las pruebas corren con la región turca (`tr-TR`), para que ninguna conversión de caja dependa de
+la región del equipo.
 
 ## 5. Pendiente
 
 - `pkg/domain/approval`: **no portado** (fuera del alcance de la primera entrega).
-- Serialización JSON y de texto (`MarshalJSON`, `MarshalText` y sus inversas): llegará con Jackson.
+- Serialización JSON y de texto (`MarshalJSON`, `MarshalText` y sus inversas): llegará con Jackson,
+  junto con las cinco comprobaciones de ida y vuelta JSON de §4.1.
+- Lo demás, en `BACKLOG.md`.

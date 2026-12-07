@@ -4,13 +4,54 @@ El framework de Karpo en Java: los mismos contratos que
 [`karpo-fw-go`](https://github.com/jhermoso/karpo-fw-go) (DDD, CQRS y eventos), con forma de Java.
 Lo que genera Theros para Java lo usa sólo como librería.
 
-**Estado: se está empezando.** Todavía no hay código.
+**Estado: dominio portado.** Están los paquetes `domain`, `domain.spec`, `domain.vocab` y
+`domain.traits` (más `internal`, de apoyo), con todas las pruebas de Go portadas a JUnit. Falta
+`pkg/domain/approval` y todo lo demás (aplicación, eventos, persistencia, HTTP); véase `BACKLOG.md`.
+
+Qué corresponde a qué en Go y en qué se aparta Java está en
+[`docs/correspondencias.md`](docs/correspondencias.md).
+
+## Cómo se comprueba
+
+Hace falta un JDK 25 en `JAVA_HOME`. Maven lo trae el envoltorio.
+
+```
+./mvnw -q verify
+```
+
+(`.\mvnw.cmd -q verify` en Windows.) Si todo va bien no escribe nada. Compila con todos los avisos
+como errores, pasa las pruebas con la región turca y exige con JaCoCo un 80 % de líneas en cada
+paquete. El informe queda en `target/site/jacoco/index.html`.
+
+La mutación se pasa aparte, paquete a paquete, porque tarda:
+
+```
+./mvnw -q test-compile org.pitest:pitest-maven:mutationCoverage "-DtargetClasses=io.github.jhermoso.karpo.fw.domain.vocab.*" "-DtargetTests=io.github.jhermoso.karpo.fw.domain.vocab.*"
+```
+
+## Estado de las pruebas
+
+Medido en el cierre de la tarea «dominio» (2026-12-07), con JaCoCo 0.8.16 y PIT 1.30.2:
+
+| Paquete | Líneas cubiertas | Ramas cubiertas | Mutantes | Muertos | Supervivientes | Sin cobertura | Tiempo agotado |
+|---|---|---|---|---|---|---|---|
+| `internal` | 103 de 103 (100 %) | 85 de 85 | 92 | 92 | 0 | 0 | 0 |
+| `domain` | 301 de 303 (99,3 %) | 108 de 108 | 161 | 161 | 0 | 0 | 0 |
+| `domain.spec` | 329 de 329 (100 %) | 148 de 149 | 262 | 262 | 0 | 0 | 0 |
+| `domain.vocab` | 1.230 de 1.237 (99,4 %) | 1.102 de 1.130 | 1.123 | 1.105 | 12 | 1 | 5 |
+| `domain.traits` | 91 de 91 (100 %) | 26 de 26 | 53 | 53 | 0 | 0 | 0 |
+
+Los 18 mutantes de `domain.vocab` que no mueren están examinados uno a uno: 12 supervivientes y el
+que no tiene cobertura son equivalentes (el cambio no altera ningún resultado) y están en el código
+traducido de Go, que se conserva literal (`GoUrl`, `GoNetip`, `MailAddrSpec`); los 5 de tiempo
+agotado convierten un bucle en infinito (`Money.allocate`, `Vocab.unbytes`), así que la prueba los
+detecta por no terminar.
 
 ## Referencia
 
 Se porta desde `karpo-fw-go` v0.5.0 (commit `73b0cb00dc385b0d78bfd00878421dfe608c00c0`). Manda el
 contrato, no la forma: mismos conceptos, mismas operaciones y misma semántica, escritos como Java
-(`record`, `sealed`, excepciones, `Optional`). Cada divergencia se anotará en
+(`record`, `sealed`, excepciones, `Optional`). Cada divergencia está anotada en
 `docs/correspondencias.md`.
 
 ## Decisiones de partida (Javier, 2026-12-07)
@@ -23,7 +64,7 @@ contrato, no la forma: mismos conceptos, mismas operaciones y misma semántica, 
 ## Orden de trabajo
 
 1. **Dominio** (primera entrega): `domain`, `domain/vocab`, `domain/spec` y `domain/traits`, con
-   sus pruebas portadas.
+   sus pruebas portadas. **Hecho**, salvo `approval`.
 2. Aplicación, eventos y repositorios en memoria.
 3. Persistencia SQL y su batería de conformidad.
 4. Distribución (HTTP), observabilidad y el resto.
