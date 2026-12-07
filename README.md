@@ -8,7 +8,7 @@ Lo que genera Theros para Java lo usa sólo como librería.
 
 ## Referencia
 
-Se porta desde `karpo-fw-go` v0.3.0 (commit `3d70d7ff25de247b264d42230018843df7ef057b`). Manda el
+Se porta desde `karpo-fw-go` v0.3.0 (commit `c5a95977eb10f820c9140a3533b0e0bea56355e7`). Manda el
 contrato, no la forma: mismos conceptos, mismas operaciones y misma semántica, escritos como Java
 (`record`, `sealed`, excepciones, `Optional`). Cada divergencia se anotará en
 `docs/correspondencias.md`.

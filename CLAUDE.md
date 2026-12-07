@@ -9,14 +9,14 @@ como librería. El estado y el orden de trabajo están en `README.md` y en `docs
 
 ## La referencia
 
-Se porta desde **`karpo-fw-go` v0.3.0, commit `3d70d7ff25de247b264d42230018843df7ef057b`**.
+Se porta desde **`karpo-fw-go` v0.3.0, commit `c5a95977eb10f820c9140a3533b0e0bea56355e7`**.
 
 - Se lee sólo desde una copia fijada en `.work/karpo-fw-go` (carpeta ignorada por git), nunca
   desde un árbol de trabajo que pueda estar en otro commit, y no se modifica. Se saca así:
 
   ```
   git clone https://github.com/jhermoso/karpo-fw-go .work/karpo-fw-go
-  git -C .work/karpo-fw-go checkout --detach 3d70d7ff25de247b264d42230018843df7ef057b
+  git -C .work/karpo-fw-go checkout --detach c5a95977eb10f820c9140a3533b0e0bea56355e7
   ```
 
 - Cambiar de versión de referencia es una decisión de Javier y una tarea propia.
