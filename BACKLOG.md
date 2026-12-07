@@ -29,3 +29,9 @@ Lo que se sabe que falta y no entra en la tarea en curso. Cada línea dice de d�
   escrita** (`http://[fe80::1%25ñ]/`, zona IPv6 no ASCII): hoy guarda lo escrito sin
   volver a analizarlo y devuelve una URL cuyo `Parsed()` es nil. Java ya la rechaza con `url/format`
   (divergencia 19); cuando Go lo cambie, la divergencia desaparece.
+- **Huella de `Envelopes.envelopeKey` con UTF-16 mal formado:** para una identidad de más de 64
+  bytes, la huella trata todo sustituto suelto como `?`, así que dos identidades mal formadas que
+  sólo difieran en él comparten clave (divergencia 20 de `docs/correspondencias.md`, fijada con
+  una prueba de caracterización). Aceptado: quien controla la identidad ya puede repetirla. Si
+  algún día importa, decidir entre rechazar la identidad mal formada o darle una codificación
+  propia a la huella.

@@ -35,17 +35,18 @@ Medido en el cierre de la tarea «dominio» (2026-12-07), con JaCoCo 0.8.16 y PI
 
 | Paquete | Líneas cubiertas | Ramas cubiertas | Mutantes | Muertos | Supervivientes | Sin cobertura | Tiempo agotado |
 |---|---|---|---|---|---|---|---|
-| `internal` | 103 de 103 (100 %) | 85 de 85 | 92 | 92 | 0 | 0 | 0 |
-| `domain` | 306 de 308 (99,4 %) | 106 de 106 | 165 | 165 | 0 | 0 | 0 |
+| `internal` | 104 de 104 (100 %) | 87 de 87 | 96 | 96 | 0 | 0 | 0 |
+| `domain` | 308 de 310 (99,4 %) | 108 de 108 | 166 | 166 | 0 | 0 | 0 |
 | `domain.spec` | 329 de 329 (100 %) | 148 de 149 | 262 | 262 | 0 | 0 | 0 |
-| `domain.vocab` | 1.231 de 1.235 (99,7 %) | 1.102 de 1.128 | 1.125 | 1.110 | 9 | 1 | 5 |
+| `domain.vocab` | 1.235 de 1.239 (99,7 %) | 1.106 de 1.132 | 1.127 | 1.112 | 9 | 1 | 5 |
 | `domain.traits` | 91 de 91 (100 %) | 26 de 26 | 53 | 53 | 0 | 0 | 0 |
 
 Los 15 mutantes de `domain.vocab` que no mueren están examinados uno a uno: 9 supervivientes y el
 que no tiene cobertura son equivalentes (ninguna entrada los distingue) y están en el código
 traducido de Go, que se conserva literal (`GoUrl`, `GoNetip`, `MailAddrSpec`); los 5 de tiempo
 agotado convierten un bucle en infinito (`Money.allocate`, `Vocab.unbytes`), así que la prueba los
-detecta por no terminar (repetidos con `-DtimeoutFactor=4 -Dthreads=1`, siguen sin acabar). La lista, con la razón de cada uno, está en
+detecta por no terminar (en una pasada anterior, repetidos con `-DtimeoutFactor=4 -Dthreads=1`,
+siguieron sin acabar). La lista, con la razón de cada uno, está en
 [`docs/correspondencias.md`](docs/correspondencias.md) §4.3.
 
 ## Referencia
