@@ -6,7 +6,7 @@
 
 # Respuestas del asesor — tarea «dominio», consultas del analista
 
-Comprobado en la copia fijada `.work/karpo-fw-go` (HEAD `c5a95977…`, `shopspring/decimal v1.4.0` según `go.mod`) y en `CLAUDE.md`, `README.md`, `docs/FORMA-DE-TRABAJO.md` y `docs/trabajo/dominio/00-cuestionarios.md` de `este repositorio`.
+Comprobado en la copia fijada `.work/karpo-fw-go` (HEAD `c5a95977…`, `shopspring/decimal v1.4.0` según `go.mod`) y en `CLAUDE.md`, `README.md`, `docs/FORMA-DE-TRABAJO.md` y `docs/trabajo/dominio/00-cuestionarios.md` de este repositorio.
 
 ---
 
