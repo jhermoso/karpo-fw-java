@@ -899,3 +899,192 @@ El auditor ha suspendido por cosas dichas de dos maneras en dos sitios. Comprueb
 - **Opinión:** el mecanismo por inspección de tipos con `ClassValue`; el patrón `@JsonIgnore` más método privado sobre un `record` en Jackson 3 (sin compilar; por eso el segundo escalón); numerar la propiedad ausente como divergencia 46.
 
 No he escrito plan ni código. Ficheros consultados: `.claude/agents/asesor.md`, `docs/correspondencias.md` (C8, C13) y, bajo `.work/karpo-fw-go/pkg/`, `application/{schema,ports,integration}.go`, `application/authz/{authz,context}.go`, `application/messaging/{panic,messaging}_test.go`, `domain/vocab/{money,decimal}.go`, `domain/traits/audit.go`.
+## constructor
+
+- ¿Vale como 'equivalente' explicar los mutantes de frontera que comparan contra System.nanoTime() (Context.java:259, :270 y :308), o hace falta además un reloj inyectable?
+- ¿Se quita de GoFloat el segundo candidato de un dígito, que ninguna prueba ejercita? Se ha comprobado con unos siete millones de valores que nunca hace falta, pero no hay una demostración formal.
+
+## Consulta 1: mutantes de frontera contra `System.nanoTime()` (Context.java:259, :270 y :308)
+
+**Recomendación:** no sirven como «equivalentes», y tampoco hace falta un reloj inyectable. Hay que sacar la comparación a una función pura de paquete y probarla con valores fijos. Por ejemplo, `static boolean expired(long deadline, long now) { return deadline - now <= 0; }` en `Scope` o en `Context`. Las tres líneas la llaman con `System.nanoTime()`. La 308 se puede escribir como `expired(end, now) || (hasDeadline && expired(deadline, now))`, o calcular `left` y comprobar `left <= 0` con la misma función. Una prueba con `expired(5, 5) == true`, `expired(5, 4) == false` y `expired(5, 6) == true` mata los mutantes de frontera sin depender del tiempo.
+
+**Lo que sé con seguridad:**
+
+- **No son equivalentes.** §5 de `docs/FORMA-DE-TRABAJO.md` (líneas 208-209) llama equivalente al mutante que ningún caso observable distingue. Estos sí se distinguen cuando `nanoTime()` devuelve exactamente el plazo, cosa nada rara con un reloj de grano grueso (en Windows, QPC va de unos 100 ns en 100 ns):
+  - **:259 y :270:** `withTimeout(Duration.ZERO)` fija `deadline = nanoTime()`. Si el siguiente `nanoTime()` devuelve lo mismo, el mutante `< 0` dice `isDone() == false`. Eso contradice el javadoc de `withTimeout` («Con `timeout <= 0` nace vencido», línea 87) y a Go: `context.WithDeadline` cancela cuando `time.Until(d) <= 0`.
+  - **:308:** es peor. Con `left == 0`, el mutante llega a `wait(0, 0)`, que en Java es esperar para siempre (javadoc de `Object.wait(long, int)`). Basta un `awaitDone(Duration.ZERO)` sobre un contexto vivo con dos lecturas iguales de `nanoTime()` para bloquearlo. El `<=` hace falta para que eso no pase.
+- **Un reloj inyectable no compensa.** Uno global (estático y mutable) es estado compartido entre hilos, que choca con la prioridad «seguridad con hilos». Uno por contexto cambia la API pública que fija C1. Y Go tampoco lo tiene: usa el reloj del runtime. La divergencia 21 ya anota que el plazo se mide con `System.nanoTime()`; con la función pura eso no cambia y no hay que anotar nada nuevo.
+
+**Opinión:** se puede añadir además una prueba de regresión que repita `withTimeout(ZERO).isDone()` y `awaitDone(ZERO)` muchas veces, pero no como lo que mata a los mutantes: en Linux, con resolución de 1 ns, puede no matarlos nunca.
+
+## Consulta 2: ¿se quita de `GoFloat` el segundo candidato?
+
+**Recomendación:** sí. Se quita, y en su lugar va un comentario con la cota que demuestra que nunca hace falta. Además, una prueba exhaustiva sobre el único conjunto finito en que el bucle puede cambiar algo.
+
+**La demostración** (fichero `src/main/java/io/github/jhermoso/karpo/fw/internal/GoFloat.java`, líneas 65-75):
+
+Notación:
+- x es el valor y R el intervalo de decimales que redondean a x, de semiancho hw (ulp/2).
+- ab es el decimal de 2 cifras que devuelve `Double.toString`. Desde JDK 19 (JDK-4511638), su javadoc fija que, si basta 1 cifra, se elige el decimal de 2 cifras de R más cercano a x.
+- Go elige el decimal más corto de R y, si hay varios, el más cercano.
+- El exponente decimal de ab es e. «Unidades» son unidades de 10^e.
+
+1. El bucle sólo cambia el resultado si ab tiene dos cifras significativas (si no, `stripTrailingZeros` lo deja en una y no se entra) y algún c de una cifra está en R.
+2. Si c está en R, entonces |x − c| ≤ hw. Como c.0 también es candidato de 2 cifras, |ab − x| ≤ |c − x|.
+3. **El segundo candidato** sólo hace falta si c no es el redondeo de ab. Entonces |ab − c| ≥ 0,5 unidades (con el empate hacia arriba del código). Como |ab − c| ≤ 2·hw, hace falta hw ≥ 0,25 unidades.
+   - En un **normal**, hw ≤ x·2⁻⁵³ < 10^(e+1)·1,2·10⁻¹⁶, que está muy por debajo de 0,25·10^e. Imposible.
+   - En un **subnormal**, hw = `Double.MIN_VALUE`/2 ≈ 2,47e-324. Hace falta 10^e ≤ 9,88e-324, o sea e ≤ −324, o sea x = k·MIN con k ∈ {1, 2}.
+   - Para k = 2, Java da «1.0E-323», que se queda en una cifra y no entra en el bucle. Para k = 1, Java da «4.9E-324», el primer candidato es 5 y `5e-324` se lee como MIN, que es lo que da Go (fila 58 de `float-g-go.tsv`).
+   - Por tanto, el segundo candidato nunca hace falta. ∎
+4. **Corolario útil para PIT:** con la misma cuenta (|ab − c| ≥ 0,1 unidades, luego hw ≥ 0,05 unidades), el bucle entero sólo puede actuar sobre x = ±k·MIN con k ≤ 20. La rama `candidate == 10` necesita ab = 9,x con 10 en R, y por el punto 3 eso sólo se da con e ≤ −324, donde no ocurre: también está muerta y se puede quitar.
+
+**Prueba que propongo:** recorrer k = 1..20 (y sus negativos) y compararlos con un oráculo escrito en la propia prueba. Para n = 1..17, se redondea el `BigDecimal` exacto de x a n cifras con `HALF_EVEN` y se toma el primero que, leído, vuelve a dar x. Con los subnormales, R es simétrico, así que el más cercano de n cifras es el único posible. La tabla ya trae k = 1, 2, 3, 4, 6 y 19 (filas 58-59 y 114-117).
+
+**Lo que es opinión:** los siete millones de muestras ya no son la justificación, sólo una prueba más. La demostración y la prueba exhaustiva de k ≤ 20 sí lo son.
+
+**Lo que no he comprobado:** no he ejecutado nada. La afirmación sobre Go viene de cómo está hecha su biblioteca estándar (`context.WithDeadline`, `strconv`), no de la copia fijada, que no la contiene.
+
+Ficheros:
+- src/main/java/io/github/jhermoso/karpo/fw/domain/Context.java
+- src/main/java/io/github/jhermoso/karpo/fw/internal/GoFloat.java
+- src/test/resources/io/github/jhermoso/karpo/fw/internal/float-g-go.tsv
+- docs/FORMA-DE-TRABAJO.md (§5, líneas 205-211)
+
+## orquestador (por constructor)
+
+El auditor ha suspendido 2 veces esta entrega del constructor. Da directrices concretas para que apruebe a la siguiente.
+
+Entrega:
+## Resultado
+
+Los cinco hallazgos de la auditoría y las dos respuestas del asesor están resueltos en la rama `carril/aplicacion`, en dos commits. No se ha empujado nada.
+
+| Commit | Qué resuelve |
+|---|---|
+| `b73884a` | Hallazgos 1 a 5 de la auditoría |
+| `69167a6` | Las dos consultas al asesor |
+
+### Hallazgos de la auditoría (`b73884a`)
+
+- **Hallazgo 3.** `Pipeline.observed` y `Relay.deliver` registran ahora un `Error` como desenlace `error`. Hay una prueba en cada sitio y la divergencia queda anotada como la 50.
+- **Hallazgo 2.** He quitado de `DirectoryResolver` la rama `invalid-snapshot`, porque en Java no se puede alcanzar. Queda anotado como divergencia 51.
+- **Hallazgo 1.** Las pruebas nuevas matan los supervivientes que tenían arreglo y los `NO_COVERAGE`:
+  - en `Context`: `detach` al cerrar y `notifyAll`;
+  - `Domain.register`;
+  - en `application.authz`: el JSON y los enumerados.
+- **Hallazgo 4.** §4.6 de `docs/correspondencias.md` ya no remite a los commits de T1 a T9. Recoge la mutación de todos los paquetes de la rama, explica cada superviviente equivalente y enumera los `TIMED_OUT`. `BACKLOG.md` y `README.md` dicen ahora el estado real.
+- **Hallazgo 5.** El `AppFixture` usa un registrador silencioso, así que `verify` ya no imprime el `WARNING` del relay.
+
+### Respuestas del asesor (`69167a6`)
+
+**`Context`.** La frontera del plazo está ahora en una función pura, `Context.expired(deadline, now)`, que devuelve `deadline - now <= 0`. La usan `cause`, `cancel` y `await`.
+- En la igualdad el plazo ya ha vencido, como en Go.
+- Con esto, `await` nunca llega a `wait(0, 0)`, que en Java espera para siempre.
+- Lo prueba `ContextTest#expiredIncludesTheExactInstantAndSurvivesWrapAround`, con valores fijos y con el caso en que `nanoTime` da la vuelta.
+- Los mutantes de frontera de las antiguas líneas 259, 270 y 308 ya no sobreviven, y he quitado de §4.6 la fila que los daba por equivalentes.
+
+**`GoFloat`.** He quitado el segundo candidato de una cifra, como recomendó el asesor. La cota que lo justifica va en el comentario de `Digits.of`.
+- La prueba nueva `GoFloatTest#smallestSubnormalsGiveTheShortestRoundTripDigits` recorre ±k·MIN_VALUE con k de 1 a 20 y compara cada uno con un oráculo escrito en la propia prueba.
+- **El asesor se equivocó en un detalle.** Dijo que, para k = 2, Java da «1.0E-323». En realidad da «9.9E-324», así que el redondeo sí llega a 10. El caso `candidate == 10` hace falta y lo he conservado: sin él fallaba la fila de la tabla de Go (1e-323) y la prueba nueva.
+- El único superviviente que queda en ese código es `>= '5'` → `> '5'` (línea 72). Es equivalente: con la segunda cifra en 5, ninguna cifra sola vuelve a dar el valor. La explicación está en §4.6.
+
+### Comprobaciones
+
+- `.\mvnw.cmd -q verify` con JDK 25.0.5 termina con código 0 y no imprime ninguna línea `ERROR`, `FAIL` ni `WARN`.
+- PIT sobre `domain.Context*`:
+  - Quedan 2 supervivientes, `:165` y `:231` (la antigua `:222`). Los dos son los equivalentes que ya estaban anotados.
+  - Hay 10 `TIMED_OUT`, enumerados en §4.6 con sus líneas nuevas.
+- PIT sobre `internal.GoFloat*`: quedan 4 supervivientes (`:26`, `:57`, `:72` y `:91`), todos explicados en §4.6.
+
+## Lo que no se ha ejecutado o comprobado
+
+- En esta vuelta sólo he vuelto a pasar PIT por `domain.Context*` e `internal.GoFloat*`. Para el resto de paquetes valen las cifras de §4.6 de `b73884a`.
+
+## Para comprobarlo
+
+```
+git log --oneline -3; .\mvnw.cmd -q verify
+```
+
+Deberías ver `69167a6` y `b73884a` arriba del todo, y que `verify` termina sin imprimir nada.
+
+Hallazgos:
+- [auditor-construccion] Comprobado por mí en el HEAD 69167a6. `.\mvnw.cmd -q verify` con JDK 25.0.5 termina con código 0, no imprime nada y pasan 806 pruebas sin fallos, con los informes de surefire recién generados. PIT 1.30.2, paquete a paquete: en `internal`, `json`, `application.authz`, `application.authorization`, `application.outbox` y `application.pipeline` los supervivientes y los TIMED_OUT coinciden con la §4.6 de docs/correspondencias.md (internal 304 muertos, 6 supervivientes y 1 TIMED_OUT; json 365/1; authz 136 muertos, sin ningún NO_COVERAGE; authorization 33 muertos y 3 TIMED_OUT; outbox 45/1/8; pipeline 65/0/2). También están bien resueltos los hallazgos 2, 3 y 5, y las respuestas del asesor sobre GoFloat: he comprobado que Double.toString(2·MIN_VALUE) da «9.9E-324» y que la cota de un semi-ulp de 0,45 de la última cifra sólo la alcanzan k = 1 y k = 2.
+- [auditor-construccion] BLOQUEA (mutación; criterio «un superviviente sin explicar impide aprobar»). src/main/java/io/github/jhermoso/karpo/fw/domain/Context.java:314 (`Scope.await`): sobrevive «Replaced long subtraction with addition». He pasado PIT dos veces sobre `domain.Context*`, con el mismo resultado: 3 supervivientes (:165, :231 y :314), no los 2 que dice la entrega. El mutante lo ejecuta una sola prueba. Es el `end - now` de la rama con plazo (`Math.min(end - now, deadline - now)` pasa a `Math.min(end + now, ...)`). No es equivalente. Con el mutante, `awaitDone(max)` sobre un contexto con un plazo más lejano que `max` espera hasta el plazo y no se detiene en `max`: incumple el «como mucho max» del javadoc de `awaitDone` (línea 134). Ninguna prueba cubre ese caso. La única que espera con plazo es `ContextTest#aDeadlineEndsTheContextByItself`, y en ella `max` (5 s) es mayor que el plazo (40 ms). Para aprobar hace falta una prueba que fije el caso: `withTimeout(1 h)` y `awaitDone(30 ms)` devuelve false enseguida (por ejemplo, en menos de unos segundos) y el contexto sigue vivo. Además, la §4.6 y el informe deben dar las cifras de PIT tal como salen.
+- [auditor-construccion] No bloquea, conviene corregirlo. src/main/java/io/github/jhermoso/karpo/fw/internal/GoFloat.java:69-71. El comentario dice que el semi-ulp de al menos 0,25 unidades «sólo pasa con ±Double.MIN_VALUE». No es así: también pasa con ±2·MIN_VALUE (semi-ulp de 2,47e-324 frente a una unidad de 1e-324), y así lo dice bien la §4.6 (fila de GoFloat.java:72). El comentario debe decir lo mismo que la §4.6.
+- [auditor-construccion] No bloquea. Context.java:150-158: `retainedChildren()` es un método del código de producción que sólo usan las pruebas. Es privado de paquete y está documentado. Lo anoto por sencillez.
+- [auditor-construccion] No bloquea. La tabla TIMED_OUT de la §4.6 para `Context` cita :192, :264, :284 y :310. En mis dos ejecuciones esos mutantes salen KILLED: el estado varía con el reloj, y en los dos casos el mutante queda detectado. No hace falta cambiarlo si se dice que la lista es la de una ejecución concreta.
+
+## Recomendación
+
+La entrega no aprueba por un único motivo bloqueante: el mutante de `Context.java:314`. Hay que matarlo con una prueba nueva, volver a pasar PIT y copiar las cifras tal como salgan. Los dos hallazgos menores (comentario de GoFloat y lista de TIMED_OUT) se arreglan en el mismo commit, que debe ser nuevo, sin reescribir lo empujado.
+
+### 1. Bloqueante: `Scope.await` (Context.java:314)
+
+**Lo que sé con seguridad.** El auditor tiene razón en que el mutante no es equivalente.
+- El mutante cambia `end - now` por `end + now`.
+- Con `nanoTime` positivo, que es lo que da HotSpot en Windows y en Linux, `end + now` sale cerca de `2·now`, un número enorme. Entonces `Math.min` elige `deadline - now`.
+- Resultado: `awaitDone(max)` espera hasta el plazo y no se detiene en `max`. Eso incumple el «como mucho max» del javadoc (línea 134).
+
+**Directriz.** Añadir a `ContextTest` una prueba con la misma forma que las demás de espera:
+
+```java
+@Test
+@Timeout(10)
+void awaitDoneStopsAtMaxWhenTheDeadlineIsFurther() throws InterruptedException {
+    try (Context.Cancelable c = Context.root().withTimeout(Duration.ofHours(1))) {
+        long before = System.nanoTime();
+        assertFalse(c.context().awaitDone(Duration.ofMillis(30)));
+        long elapsed = System.nanoTime() - before;
+        assertTrue(elapsed >= Duration.ofMillis(30).toNanos() && elapsed < Duration.ofSeconds(5).toNanos(),
+                Duration.ofNanos(elapsed).toString());
+        assertFalse(c.context().isDone(), "the context is still alive");
+        assertTrue(c.context().remaining().orElseThrow().compareTo(Duration.ofMinutes(59)) > 0);
+    }
+}
+```
+
+- La cota inferior de 30 ms tiene un riesgo: si la medición tiene más grano que el reloj, la prueba falla sin motivo. En ese caso, comparar con 25 ms. No hay que quitar la cota inferior, porque sujeta el `maxNanos` de la línea 308.
+- `@Timeout(10)` interrumpe el hilo de la prueba. Así, con el mutante, `wait` lanza `InterruptedException` y la prueba falla en 10 s, en vez de colgarse una hora. PIT la dará como KILLED o como TIMED_OUT, y las dos cuentan como detectado.
+
+**De paso, el mutante simétrico** (`deadline - now` → `deadline + now` en la misma línea).
+- Hoy es posible que `aDeadlineEndsTheContextByItself` lo detecte sólo por tiempo. Con el mutante, esa prueba espera los 5 s de `max` y aun así devuelve `true`.
+- Directriz: en esa prueba, medir lo que tarda `awaitDone` y exigir que sea menos de unos 2 s. El plazo es de 40 ms, así que hay margen de sobra. Así ese mutante muere por una aserción, y el resultado no depende del reloj.
+
+**Mi opinión, para anotarla en §4.6 sólo si hace falta.** En una JVM cuyo `nanoTime` fuese negativo, `end + now` podría ser negativo. Entonces el mutante devolvería `false` enseguida y sobreviviría. No pasa en HotSpot sobre Windows ni sobre Linux, así que no hace falta inyectar un reloj; sería añadir complejidad sin necesidad.
+
+### 2. Cifras de PIT (parte del bloqueante)
+
+- Después de la prueba nueva, pasar PIT **dos veces** sobre `domain.Context*` y **una vez** sobre `internal.GoFloat*`.
+- Copiar a §4.6 y al informe los supervivientes, TIMED_OUT y NO_COVERAGE **tal como salen**, con su línea. No hay que deducirlos de una ejecución anterior.
+- Lo esperado:
+  - en `Context`, sólo `:165` y `:231`, ya anotados como equivalentes;
+  - en `GoFloat`, `:26`, `:57`, `:72` y `:91`.
+  - Si sale cualquier otro, se mata o se explica antes de entregar.
+- En la tabla de TIMED_OUT de `Context`:
+  - Indicar el commit y la fecha de la ejecución de la que sale.
+  - Añadir una frase: los mutantes que dependen del reloj (por ejemplo `:192`, `:264`, `:284` y `:310`) salen unas veces TIMED_OUT y otras KILLED, y en los dos casos quedan detectados. Hay que comprobar sus números de línea tras el cambio.
+- La entrega anterior falló por decir «2 supervivientes» cuando PIT daba 3. Que el informe no afirme nada que no salga de la propia ejecución.
+
+### 3. No bloquea: comentario de `GoFloat.java:69-71`
+
+- Cambiar «sólo pasa con ±Double.MIN_VALUE» por «sólo pasa con ±MIN_VALUE y ±2·MIN_VALUE».
+- Que diga, como la §4.6, que en los dos casos el redondeo ya acierta: para 2·MIN_VALUE, «9.9E-324» redondea a 10, que da 1e-323.
+- Comentario y §4.6 deben decir lo mismo.
+
+### 4. No bloquea: `retainedChildren()` (Context.java:150-158)
+
+- Recomiendo dejarlo como está. Es privado de paquete y está documentado, y es la forma más sencilla de probar que `close()` suelta al hijo. La alternativa, comprobarlo con reflexión o con referencias débiles, es más frágil.
+- Basta con contestar al auditor con esta razón.
+
+## Para entregar
+
+1. Comprobar que `.\mvnw.cmd -q verify` con JDK 25 termina con código 0 y sin imprimir nada.
+2. Las dos ejecuciones de PIT sobre `domain.Context*` y la de `internal.GoFloat*`, con sus cifras copiadas tal cual.
+3. Un commit nuevo sobre `69167a6`, sin push.
+4. Un informe que diga qué prueba mata `:314` y que dé los recuentos exactos.
+
+Ficheros afectados:
+- src/test/java/io/github/jhermoso/karpo/fw/domain/ContextTest.java
+- src/main/java/io/github/jhermoso/karpo/fw/internal/GoFloat.java
+- docs/correspondencias.md (§4.6)
