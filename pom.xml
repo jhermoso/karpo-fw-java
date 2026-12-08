@@ -28,6 +28,7 @@
     <!-- Lo rellena el agente de JaCoCo (prepare-agent). Vacío para que surefire arranque también sin él. -->
     <argLine></argLine>
 
+    <jackson.version>3.2.4</jackson.version>
     <junit.version>5.14.5</junit.version>
 
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
@@ -43,7 +44,28 @@
     <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
   </properties>
 
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>tools.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
   <dependencies>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- Se usa directamente en «application» (sólo anotaciones); la versión la gobierna el BOM. -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-annotations</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>

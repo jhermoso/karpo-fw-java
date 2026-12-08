@@ -1,0 +1,256 @@
+{
+  "actor": {
+    "partyId": "0190a5f0-0000-7000-8000-0000000000f0",
+    "name": "Ana García"
+  },
+  "actorSystem": {
+    "partyId": "00000000-0000-0000-0000-000000000000",
+    "name": "System"
+  },
+  "auditCreated": {
+    "createdAt": "2026-03-04T05:06:07Z",
+    "createdBy": {
+      "partyId": "0190a5f0-0000-7000-8000-0000000000f0",
+      "name": "Ana García"
+    }
+  },
+  "auditCreatedBySystem": {
+    "createdAt": "2026-03-04T05:06:07Z",
+    "createdBy": {
+      "partyId": "00000000-0000-0000-0000-000000000000",
+      "name": "System"
+    }
+  },
+  "auditModified": {
+    "createdAt": "2026-03-04T05:06:07Z",
+    "createdBy": {
+      "partyId": "0190a5f0-0000-7000-8000-0000000000f0",
+      "name": "Ana García"
+    },
+    "modifiedAt": "2026-03-05T17:06:07Z",
+    "modifiedBy": {
+      "partyId": "00000000-0000-0000-0000-000000000000",
+      "name": "System"
+    }
+  },
+  "changeAdded": {
+    "field": "name",
+    "new": "Ana"
+  },
+  "changeBool": {
+    "field": "active",
+    "old": false,
+    "new": true
+  },
+  "changeChanged": {
+    "field": "name",
+    "old": "Ana",
+    "new": "Eva"
+  },
+  "changeDecimal": {
+    "field": "price",
+    "old": "12.5",
+    "new": "13"
+  },
+  "changeEmptyString": {
+    "field": "note",
+    "old": "",
+    "new": "x"
+  },
+  "changeFloat": {
+    "field": "ratio",
+    "old": 0.5,
+    "new": 1e+21
+  },
+  "changeList": {
+    "field": "tags",
+    "old": [],
+    "new": [
+      "a",
+      1,
+      true
+    ]
+  },
+  "changeMap": {
+    "field": "extra",
+    "new": {
+      "inner": [
+        "x"
+      ],
+      "k": "v",
+      "n": 2
+    }
+  },
+  "changeMoney": {
+    "field": "total",
+    "old": {
+      "amount": "12.5",
+      "currency": "EUR"
+    },
+    "new": {
+      "amount": "13",
+      "currency": "EUR"
+    }
+  },
+  "changeRemoved": {
+    "field": "name",
+    "old": "Ana"
+  },
+  "changeTime": {
+    "field": "at",
+    "old": "2026-03-04T05:06:07Z",
+    "new": "2026-03-04T05:06:07.123456789Z"
+  },
+  "changeUuid": {
+    "field": "owner",
+    "new": "0190a5f0-0000-7000-8000-0000000000f0"
+  },
+  "changeZero": {
+    "field": "count",
+    "old": 0,
+    "new": 7
+  },
+  "documentKind": "passport",
+  "documentKindOwn": "driving_licence",
+  "fact": {
+    "factId": "0190a5f0-0000-7000-8000-0000000000f0",
+    "factTypeCode": "BIRTH"
+  },
+  "fieldError": {
+    "field": "email",
+    "code": "format",
+    "message": "invalid email"
+  },
+  "identificationOwn": {
+    "kind": "driving_licence",
+    "country": "ES",
+    "number": "X99"
+  },
+  "identificationPassport": {
+    "kind": "passport",
+    "country": "FR",
+    "number": "12AB34567"
+  },
+  "identificationTaxId": {
+    "kind": "tax_id",
+    "country": "ES",
+    "number": "12345678Z"
+  },
+  "language": {},
+  "money": {
+    "amount": "12.5",
+    "currency": "EUR"
+  },
+  "moneyLong": {
+    "amount": "0.000000000000000000001234",
+    "currency": "JPY"
+  },
+  "moneyNegative": {
+    "amount": "-3.75",
+    "currency": "USD"
+  },
+  "moneyZero": {
+    "amount": "0",
+    "currency": "EUR"
+  },
+  "pageEmpty": {
+    "items": [],
+    "total": 0,
+    "number": 1,
+    "size": 20,
+    "totalPages": 0
+  },
+  "pageMoney": {
+    "items": [
+      {
+        "amount": "1.1",
+        "currency": "EUR"
+      },
+      {
+        "amount": "2",
+        "currency": "EUR"
+      }
+    ],
+    "total": 2,
+    "number": 1,
+    "size": 20,
+    "totalPages": 1
+  },
+  "pageNil": {
+    "items": [],
+    "total": 0,
+    "number": 1,
+    "size": 20,
+    "totalPages": 0
+  },
+  "pageStrings": {
+    "items": [
+      "a",
+      "b"
+    ],
+    "total": 5,
+    "number": 1,
+    "size": 2,
+    "totalPages": 3
+  },
+  "periodClosed": {
+    "from": "2026-03-04T05:06:07Z",
+    "to": "2026-03-05T17:06:07Z"
+  },
+  "periodEmpty": {
+    "from": "2026-03-04T05:06:07Z",
+    "to": "2026-03-04T05:06:07Z"
+  },
+  "periodNanos": {
+    "from": "2026-03-04T05:06:07Z",
+    "to": "2026-03-04T05:06:07.123456789Z"
+  },
+  "periodOpen": {
+    "from": "2026-03-04T05:06:07Z"
+  },
+  "premisesPartial": {
+    "Number": "5",
+    "Qualifier": "bis",
+    "Block": "",
+    "Portal": "",
+    "Staircase": "",
+    "Floor": "3.º",
+    "Door": "izquierda"
+  },
+  "premisesZero": {
+    "Number": "",
+    "Qualifier": "",
+    "Block": "",
+    "Portal": "",
+    "Staircase": "",
+    "Floor": "",
+    "Door": ""
+  },
+  "regulationDescription": {
+    "name": "RGPD",
+    "description": "Protección de datos",
+    "countries": [
+      "ES"
+    ]
+  },
+  "regulationInternal": {
+    "name": "Norma interna",
+    "internalPolicy": true,
+    "justification": "Lo decidió el comité"
+  },
+  "regulationMinimal": {
+    "name": "Ley"
+  },
+  "regulationRegions": {
+    "name": "Ley autonómica",
+    "countries": [
+      "ES",
+      "FR"
+    ],
+    "regions": [
+      "ES-MD"
+    ]
+  },
+  "tagSet": {},
+  "tagSetEmpty": {}
+}

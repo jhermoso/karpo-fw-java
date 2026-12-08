@@ -1,0 +1,15 @@
+{
+  "name": "Ana García",
+  "description": "Una descripción",
+  "remark": "nota",
+  "tag": "urgente",
+  "country": "ES",
+  "currency": "EUR",
+  "region": "ES-MD",
+  "email": "ana@example.com",
+  "phone": "+34600123456",
+  "url": "https://example.com/a?b=1",
+  "iban": "ES9121000418450200051332",
+  "date": "2025-12-24",
+  "percentage": "21.5"
+}

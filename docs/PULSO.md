@@ -1,24 +1,26 @@
 # Pulso de Karpo Java (framework)
-Actualizado: 2026-12-07 · por: sesión del dominio · commit: c75e595
+Actualizado: 2026-12-08 · por: sesión de la aplicación · commit: 063e2f3
 ## Hecho últimamente
-- 2026-12-07 · Dominio portado a Java 25 (`domain`, `vocab`, `spec`, `traits`) con sus pruebas, cobertura de JaCoCo por encima del 80 % y mutación medida paquete a paquete; `docs/correspondencias.md` recoge cada divergencia con Go · PR 2
+- 2026-12-08 · Capa de aplicación construida y aprobada: CQRS, contexto, puertos, autorización, `pipeline`, outbox, orquestación, mensajería, hosting, aprobaciones, eventos, tiempo, caché, `log`, `metrics` y `trace`, con Jackson 3.2.4 y la forma JSON de todo el dominio, las pruebas de Go portadas, pruebas con varios hilos y mutación medida · PR 3
+- 2026-12-07 · Dominio fusionado en `main`: `domain`, `vocab`, `spec` y `traits` portados a Java 25 con sus pruebas, cobertura de JaCoCo por encima del 80 % y mutación medida paquete a paquete · PR 2
 - 2026-12-07 · Añadido el envoltorio de Maven (mvnw, Maven 3.9.16) para construir sin instalar nada · 06af52c
 - 2026-12-07 · Instalada la forma de trabajo con roles, auditores y asesor, adaptada a Java · PR 1
 - 2026-12-07 · Repositorio abierto: licencia, README y cuestionarios de la primera tarea · bbcfcde
 ## En curso
-- Dominio terminado y aprobado; su PR espera a que Javier la revise y la fusione · carril/dominio
+- Aplicación: construida y aprobada, PR 3 abierta, a la espera de Javier · carril/aplicacion
 ## Falta, por orden
-1. `domain/approval` de karpo-fw-go v0.5.0 — fuera del alcance del dominio; se porta cuando el dominio esté fusionado
-2. Aplicación, eventos y repositorios en memoria — depende del dominio; aquí se añaden la cancelación y el plazo del contexto, hoy sólo lleva valores
-3. Persistencia SQL y su batería de conformidad — depende de la aplicación
-4. Serialización JSON y de texto (Money, Date, ValidPeriod, identificadores tipados) — la trae la tarea que incorpore Jackson; cinco sub-casos de prueba de Go esperan aquí
-5. Distribución (HTTP), observabilidad y el resto — depende de la persistencia
-6. Pasar a JUnit 6 y meter `THIRD-PARTY-NOTICES.md` en el jar — cuando el adaptador de PIT admita JUnit 6 y cuando se publique un artefacto (`BACKLOG.md`)
+1. Repositorios en memoria, persistencia SQL y su batería de conformidad, con los tiempos de espera de JDBC y la interrupción de hilos que cuelgan de la cancelación de `Context` — depende de la aplicación fusionada
+2. Distribución (HTTP) y el resto — depende de la persistencia
+3. Pasar a JUnit 6 y meter `THIRD-PARTY-NOTICES.md` en el jar — cuando el adaptador de PIT admita JUnit 6 y cuando se publique un artefacto (`BACKLOG.md`)
 ## Espera a Javier
-- Revisar y fusionar la PR 2 (dominio)
-- Dar por buenas las desviaciones respecto a Go: sin valores cero (ausencia con `Optional`), los `record` validan al construirse, un `null` donde Go tolera nil lanza excepción, sin envolturas de errores, y sin cancelación ni plazo en el contexto
-- Dar por buenas las diferencias de texto y Unicode: el JDK 25 usa Unicode 16 y Go 1.27 usa Unicode 17, y las divergencias 18, 19 y 20 (región con espacio, URL que no se vuelve a leer, texto UTF-16 mal formado) son más estrictas que Go
-- Decidir si se proponen a karpo-fw-go los dos rechazos que Java ya aplica (`"ES -MD"` y `http://[fe80::1%25ñ]/`); mientras Go no cambie, los dos frameworks discrepan en esos casos
+- Revisar y fusionar la PR 3 (aplicación)
+- Saber que el constructor no usó subagentes (no tenía la herramienta): se apartó del reparto de modelos y esfuerzos del plan, sin efecto en el resultado; y que las tablas de símbolos de `docs/correspondencias.md` §2.7 a §2.14 van por paquete y no por tipo
+- Revisar las divergencias con Go que cambian el cable: JSON igual por árbol y no por bytes, y un campo obligatorio ausente o un contenido inválido lanzan al leer (24, 46, 49); validación de `AuthorizationContext` y su nuevo nombre (35, C5); `Pipeline.validating` sólo convierte una `DomainException` (36); tipo de evento explícito, que afecta a Theros (C18, 23)
+- Revisar las que afectan a operación: la idempotencia no se comparte con un servicio Go (25); los fallos agrupados salen como suprimidos y sin los prefijos de Go (26, C20); `Relay.run` vuelve con normalidad al cancelarse (28); el log propio no usa `slog` y los indicadores pasan de `go.*` a `jvm.*` (31 a 33)
+- Divergencia 50 (nueva): un `Error` de Java cuenta como desenlace «error» en `Pipeline.observed` y `Relay.deliver`, y queda en el span, las métricas y el log; en Go un pánico no registra nada. Sólo cambia ante fallos de programación
+- Divergencia 51 (nueva): desaparece la rama `Undetermined("invalid-snapshot")` de `DirectoryResolver.resolve`, que no se puede alcanzar ni en Java ni en Go; no cambia nada observable
+- Decidir si `Context.retainedChildren()` se queda: es un método privado de paquete que sólo usan las pruebas para comprobar que `close()` suelta al hijo; no impide fusionar
+- Decidir si se proponen a karpo-fw-go los cambios que Java ya aplica (`AuthorizationContext` validado, los cierres de carrera de `MemoryCache.get` y de `messaging.Recorder`, los rechazos `"ES -MD"` y `http://[fe80::1%25ñ]/` y fijar a propósito las formas JSON accidentales); mientras Go no cambie, los dos frameworks discrepan
 ## Demo
-- `.\mvnw.cmd -q verify` (con JAVA_HOME apuntando a un JDK 25) compila el dominio y pasa sus 419 pruebas con cobertura y falla si baja del 80 %; la mutación se lanza por paquete con PIT
-- Todavía no hay aplicación, persistencia ni HTTP que ejecutar
+- `.\mvnw.cmd -q verify` (con JAVA_HOME apuntando a un JDK 25) compila la rama, pasa 806 pruebas sin fallos y cumple el 80 % de JaCoCo por paquete; comprobado de nuevo al cerrar la tarea
+- Todavía no hay persistencia ni HTTP que ejecutar

@@ -1,0 +1,226 @@
+# Veredicto de encoding/json.Valid para cada entrada, ejecutado con Go 1.27.0.
+# Columnas separadas por tabulador: entrada (como la escribe %+q de Go) y true/false.
+# Las filas «repeat» llevan en su lugar: prefijo, veces, centro, sufijo, veces (la entrada es prefijo×veces + centro + sufijo×veces).
+# Generado por un programa desechable, fuera del repositorio. Es la salida de ejecutar Go, no código derivado.
+""	false
+" "	false
+"\t\r\n "	false
+"null"	true
+"true"	true
+"false"	true
+" null "	true
+"\tnull\n"	true
+"nul"	false
+"nulll"	false
+"Null"	false
+"TRUE"	false
+"tru"	false
+"fals"	false
+"falsee"	false
+"truefalse"	false
+"0"	true
+"-0"	true
+"1"	true
+"-1"	true
+"01"	false
+"00"	false
+"-01"	false
+"1."	false
+"1.0"	true
+".5"	false
+"0.5"	true
+"-"	false
+"+1"	false
+"1e"	false
+"1e5"	true
+"1E5"	true
+"1e+5"	true
+"1e-5"	true
+"1e+"	false
+"1e-"	false
+"1.5e10"	true
+"1.e5"	false
+"0e0"	true
+"0x10"	false
+"1_000"	false
+"123456789012345678901234567890"	true
+"1e999999"	true
+"-0.0"	true
+"1.0.0"	false
+"1e5.5"	false
+"--1"	false
+"1 2"	false
+"1,2"	false
+"Infinity"	false
+"NaN"	false
+"-Infinity"	false
+"0."	false
+"0.e1"	false
+"9"	true
+"10"	true
+"1a"	false
+"\u0661"	false
+"\"\""	true
+"\"a\""	true
+"\""	false
+"\"a"	false
+"a\""	false
+"'a'"	false
+"\"\\\"\""	true
+"\"\\\\\""	true
+"\"\\/\""	true
+"\"\\b\\f\\n\\r\\t\""	true
+"\"\\a\""	false
+"\"\\v\""	false
+"\"\\x41\""	false
+"\"\\'\""	false
+"\"\\0\""	false
+"\"\\u0041\""	true
+"\"\\u004\""	false
+"\"\\u00\""	false
+"\"\\u\""	false
+"\"\\uGGGG\""	false
+"\"\\u00e9\""	true
+"\"\\u00E9\""	true
+"\"\\U0041\""	false
+"\"\\ud83d\\ude00\""	true
+"\"\\ud83d\""	true
+"\"\\ude00\""	true
+"\"\\ud83dx\""	true
+"\"\x00\""	false
+"\"\x1f\""	false
+"\" \""	true
+"\"\x7f\""	true
+"\"a\tb\""	false
+"\"a\nb\""	false
+"\"\u00e9\""	true
+"\"\U0001f600\""	true
+"\"\u2028\""	true
+"\"\\"	false
+"\"\\"	false
+"\"abc\\"	false
+"\"\\u12"	false
+"\"\\u\uff11\uff12\uff13\uff14\""	false
+"[]"	true
+"[ ]"	true
+"[1]"	true
+"[1,2]"	true
+"[1, 2 ,3]"	true
+"[1,]"	false
+"[,1]"	false
+"[,]"	false
+"[1 2]"	false
+"["	false
+"]"	false
+"[["	false
+"[]]"	false
+"[[]]"	true
+"[[],[]]"	true
+"[1,[2,[3]]]"	true
+"[null,true,false]"	true
+"[\"a\",1.5]"	true
+"[1;2]"	false
+"[1,,2]"	false
+"[}"	false
+"[1}"	false
+"{}"	true
+"{ }"	true
+"{\"a\":1}"	true
+"{\"a\":1,\"b\":2}"	true
+"{ \"a\" : 1 , \"b\" : [ ] }"	true
+"{\"a\":1,}"	false
+"{,}"	false
+"{\"a\"}"	false
+"{\"a\":}"	false
+"{\"a\" 1}"	false
+"{a:1}"	false
+"{1:1}"	false
+"{\"a\":1 \"b\":2}"	false
+"{\"a\":1;\"b\":2}"	false
+"{"	false
+"}"	false
+"{\"a\":{"	false
+"{\"a\":{}}"	true
+"{\"a\":[{}]}"	true
+"{\"a\":1}}"	false
+"{\"a\":1,\"a\":2}"	true
+"{\"\":0}"	true
+"{null:1}"	false
+"{\"a\":1]"	false
+"{]"	false
+"{\"a\":[1,2}"	false
+"{'a':1}"	false
+"{\"a\":tru}"	false
+"{\"a\"::1}"	false
+"{\"a\":1,,\"b\":2}"	false
+"\ufeffnull"	false
+"\ufeff{}"	false
+"null\ufeff"	false
+"{} {}"	false
+"[] []"	false
+"null null"	false
+"1 1"	false
+"\"a\" \"b\""	false
+"{}[]"	false
+"true,"	false
+","	false
+":"	false
+"\u00a0null"	false
+"null\u00a0"	false
+"\vnull"	false
+"\fnull"	false
+"null\x00"	false
+"/* c */ null"	false
+"// c\nnull"	false
+"null // c"	false
+" \n\t\r{ \n\t\r\"k\" \n\t\r: \n\t\r[ \n\t\r] \n\t\r} \n\t\r"	true
+"{\"a\":{\"b\":{\"c\":{\"d\":[1,2,{\"e\":null}]}}}}"	true
+"[{\"a\":[{\"b\":[]}]}]"	true
+"{\"a\":\"\\u0000\"}"	true
+"[-]"	false
+"[-0]"	true
+"[0.0e-0]"	true
+"[1E+2]"	true
+"[1e 2]"	false
+"[tRue]"	false
+"{\"a\":nul}"	false
+"[1"	false
+"{\"a\":1"	false
+"{\"a\""	false
+"{\"a\":1,"	false
+"{1}"	false
+"{null}"	false
+"[1 2"	false
+"{\"a\":1 2"	false
+"\"\x01"	false
+"\"a\x1f"	false
+"\"\\u"	false
+"\"\\u00ff\""	true
+"\"\\u00fg\""	false
+"\"\\u00Ff\""	true
+"[\"\\u,1] "	false
+"\"\\a"	false
+"\"\\u0041"	false
+"[-"	false
+"[1."	false
+"[1e"	false
+"{\"a\":-}"	false
+"\"\\ug000\""	false
+"\"\\u0g00\""	false
+"\"\\u000g\""	false
+repeat	"["	100	""	"]"	true
+repeat	"["	9999	""	"]"	true
+repeat	"["	10000	""	"]"	true
+repeat	"["	10001	""	"]"	false
+repeat	"["	10000	"1"	"]"	true
+repeat	"["	10001	"1"	"]"	false
+repeat	"{\"a\":"	10000	"null"	"}"	true
+repeat	"{\"a\":"	10001	"null"	"}"	false
+repeat	"{\"a\":"	9999	"{}"	"}"	true
+repeat	"{\"a\":"	10000	"{}"	"}"	false
+repeat	"["	50000	""	"]"	false
+repeat	"["	100	""	""	false
+repeat	"["	10001	""	""	false
+repeat	"["	10000	""	""	false
+repeat	"1,"	5000	"1"	""	false
+repeat	" "	5000	"null"	" "	true

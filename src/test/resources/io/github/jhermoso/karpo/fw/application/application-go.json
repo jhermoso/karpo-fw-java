@@ -1,0 +1,157 @@
+{
+  "auditFull": {
+    "id": "a-1",
+    "aggregateType": "sales.order",
+    "aggregateId": "o-1",
+    "aggregateVersion": 2,
+    "operation": "updated",
+    "actor": {
+      "partyId": "0190a5f0-0000-7000-8000-0000000000f0",
+      "name": "Ana García"
+    },
+    "channel": "web",
+    "import": {
+      "sourceKey": "legacy-erp",
+      "runId": "0190a5f0-0000-7000-8000-0000000000b1"
+    },
+    "correlationId": "corr-1",
+    "at": "2026-03-04T05:06:07Z",
+    "changes": [
+      {
+        "field": "name",
+        "old": "Ana",
+        "new": "Eva"
+      },
+      {
+        "field": "note",
+        "new": ""
+      }
+    ],
+    "events": [
+      "sales.order-placed.v1"
+    ]
+  },
+  "auditMinimal": {
+    "id": "a-2",
+    "aggregateType": "sales.order",
+    "aggregateId": "o-2",
+    "aggregateVersion": 0,
+    "operation": "created",
+    "actor": {
+      "partyId": "00000000-0000-0000-0000-000000000000",
+      "name": "System"
+    },
+    "at": "2026-03-04T05:06:07Z"
+  },
+  "context": {
+    "tenantId": "erp-security",
+    "subjectId": "0190a5f0-0000-7000-8000-000000000001",
+    "subjectName": "Ana",
+    "actorKind": "human",
+    "actorPartyId": "0190a5f0-0000-7000-8000-0000000000f0",
+    "isGlobalAdmin": false,
+    "grants": [
+      {
+        "organizationId": "0190a5f0-0000-7000-8000-0000000000a1",
+        "level": "Full",
+        "includeSubsidiaries": true
+      },
+      {
+        "organizationId": "0190a5f0-0000-7000-8000-0000000000a2",
+        "level": "ReadOnly",
+        "includeSubsidiaries": false
+      }
+    ],
+    "permissions": [
+      "sales.order.read",
+      "sales.order.write"
+    ],
+    "requestedOrganizationIds": [
+      "0190a5f0-0000-7000-8000-0000000000a2"
+    ],
+    "effectiveOrganizationIds": [
+      "0190a5f0-0000-7000-8000-0000000000a2"
+    ],
+    "policyVersion": "52b2858e774ec8d97b8b9859be62bcc1ce6d33ae9dc063f48a965352c104e338",
+    "correlationId": "corr-1"
+  },
+  "contextMinimal": {
+    "tenantId": "",
+    "subjectId": "0190a5f0-0000-7000-8000-000000000002",
+    "subjectName": "relay",
+    "actorKind": "service",
+    "isGlobalAdmin": false,
+    "grants": [],
+    "permissions": [],
+    "effectiveOrganizationIds": [],
+    "policyVersion": ""
+  },
+  "envelope": {
+    "id": "m-1",
+    "type": "sales.order-placed.v1",
+    "source": "sales",
+    "subject": "o-1",
+    "time": "2026-03-04T05:06:07Z",
+    "correlationId": "corr-1",
+    "causationId": "evt-1",
+    "data": {
+      "total": "12.5",
+      "lines": [
+        1,
+        2
+      ]
+    }
+  },
+  "envelopeMinimal": {
+    "id": "",
+    "type": "sales.order-placed.v1",
+    "source": "sales",
+    "subject": "",
+    "time": "2026-03-04T05:06:07Z",
+    "data": {}
+  },
+  "importProvenance": {
+    "sourceKey": "legacy-erp",
+    "runId": "0190a5f0-0000-7000-8000-0000000000b1",
+    "sourceFile": "parties.csv"
+  },
+  "importProvenanceMinimal": {
+    "sourceKey": "legacy-erp",
+    "runId": "0190a5f0-0000-7000-8000-0000000000b1"
+  },
+  "migrationApplied": {
+    "context": "sales",
+    "version": 3,
+    "name": "add_orders",
+    "state": "applied",
+    "appliedAt": "2026-03-04T05:06:07Z"
+  },
+  "migrationPending": {
+    "context": "sales",
+    "version": 4,
+    "name": "add_lines",
+    "state": "pending"
+  },
+  "resolutionAllowed": {
+    "outcome": "allow",
+    "context": {
+      "tenantId": "",
+      "subjectId": "0190a5f0-0000-7000-8000-000000000002",
+      "subjectName": "relay",
+      "actorKind": "service",
+      "isGlobalAdmin": false,
+      "grants": [],
+      "permissions": [],
+      "effectiveOrganizationIds": [],
+      "policyVersion": ""
+    }
+  },
+  "resolutionDenied": {
+    "outcome": "deny",
+    "reason": "locked-user"
+  },
+  "resolutionUndetermined": {
+    "outcome": "indeterminate",
+    "reason": "repository-failure"
+  }
+}

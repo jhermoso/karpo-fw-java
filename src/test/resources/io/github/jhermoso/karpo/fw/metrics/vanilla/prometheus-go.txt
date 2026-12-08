@@ -1,0 +1,60 @@
+# HELP _weird_name____total Help with \\ backslash\nand a new line and "quotes".
+# TYPE _weird_name____total counter
+_weird_name____total{a="b"} 1.234e-06
+_weird_name____total{a="ñ"} 1e+21
+_weird_name____total{k_1___="a\"b\\c\nd",_key=""} 1
+# TYPE bytes_sent_bytes_total counter
+bytes_sent_bytes_total 1.048576e+06
+# TYPE default_buckets histogram
+default_buckets_bucket{le="0.001"} 0
+default_buckets_bucket{le="0.0025"} 0
+default_buckets_bucket{le="0.005"} 1
+default_buckets_bucket{le="0.01"} 1
+default_buckets_bucket{le="0.025"} 1
+default_buckets_bucket{le="0.05"} 1
+default_buckets_bucket{le="0.1"} 1
+default_buckets_bucket{le="0.25"} 1
+default_buckets_bucket{le="0.5"} 1
+default_buckets_bucket{le="1"} 1
+default_buckets_bucket{le="2.5"} 1
+default_buckets_bucket{le="5"} 1
+default_buckets_bucket{le="10"} 2
+default_buckets_bucket{le="+Inf"} 3
+default_buckets_sum 18.003
+default_buckets_count 3
+# HELP http_server_request_duration_seconds Duration of HTTP server requests.
+# TYPE http_server_request_duration_seconds histogram
+http_server_request_duration_seconds_bucket{method="GET",route="/parties/{id}",le="0.1"} 3
+http_server_request_duration_seconds_bucket{method="GET",route="/parties/{id}",le="0.5"} 5
+http_server_request_duration_seconds_bucket{method="GET",route="/parties/{id}",le="1"} 6
+http_server_request_duration_seconds_bucket{method="GET",route="/parties/{id}",le="+Inf"} 7
+http_server_request_duration_seconds_sum{method="GET",route="/parties/{id}"} 30.750001
+http_server_request_duration_seconds_count{method="GET",route="/parties/{id}"} 7
+http_server_request_duration_seconds_bucket{method="INF",le="0.1"} 0
+http_server_request_duration_seconds_bucket{method="INF",le="0.5"} 0
+http_server_request_duration_seconds_bucket{method="INF",le="1"} 0
+http_server_request_duration_seconds_bucket{method="INF",le="+Inf"} 1
+http_server_request_duration_seconds_sum{method="INF"} +Inf
+http_server_request_duration_seconds_count{method="INF"} 1
+http_server_request_duration_seconds_bucket{method="POST",le="0.1"} 0
+http_server_request_duration_seconds_bucket{method="POST",le="0.5"} 1
+http_server_request_duration_seconds_bucket{method="POST",le="1"} 1
+http_server_request_duration_seconds_bucket{method="POST",le="+Inf"} 1
+http_server_request_duration_seconds_sum{method="POST"} 0.25
+http_server_request_duration_seconds_count{method="POST"} 1
+# TYPE inf_gauge gauge
+inf_gauge -Inf
+# HELP karpo_outbox_oldest_pending_age_seconds Age of the oldest pending message.
+# TYPE karpo_outbox_oldest_pending_age_seconds gauge
+karpo_outbox_oldest_pending_age_seconds{outbox="audit"} 0
+karpo_outbox_oldest_pending_age_seconds{outbox="integration"} 12.5
+# HELP karpo_outbox_relayed_total Outbox messages relayed.
+# TYPE karpo_outbox_relayed_total counter
+karpo_outbox_relayed_total 1
+karpo_outbox_relayed_total{event_type="big",outcome="error"} 0.5
+karpo_outbox_relayed_total{event_type="big",outcome="ok"} 1.234567e+06
+karpo_outbox_relayed_total{event_type="parties.party-registered.v1",outcome="ok"} 3
+# TYPE nan_gauge gauge
+nan_gauge NaN
+# TYPE plain_gauge gauge
+plain_gauge -3
