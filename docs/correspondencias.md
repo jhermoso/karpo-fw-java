@@ -787,12 +787,11 @@ PIT 1.30.2, paquete a paquete (2026-12-08), con las pruebas del propio paquete (
 |---|---|---|
 | `Relay.java:169` (`oldestPendingAge`) | `return 0` → `return 0.0d` | Es el mismo valor |
 | `Context.java:165` (`clampNanos`) | `>=` → `>` contra `Scope.MAX` | En la igualdad las dos ramas devuelven `Scope.MAX.toNanos()` |
-| `Context.java:222` (constructor de `Scope`) | `parent.deadline - deadline < 0` → `<= 0` | Con plazos iguales se hereda un plazo idéntico |
-| `Context.java:259`, `:270`, `:308` (`cause`, `cancel`, `await`) | `<= 0` → `< 0` contra `System.nanoTime()` | Sólo cambia el nanosegundo exacto del vencimiento, que ninguna prueba ni llamador puede fijar: el resultado lo decide el reloj un instante después |
+| `Context.java:231` (constructor de `Scope`) | `parent.deadline - deadline < 0` → `<= 0` | Con plazos iguales se hereda un plazo idéntico |
 | `GoFloat.java:26` (`format`) | `v > 0` → `v >= 0` | Sólo se llega con `v` infinito, que nunca es 0 |
 | `GoFloat.java:57` (`Digits.of`) | `1 / v < 0` → `<= 0` | `1 / v` sólo vale 0 si `v` es infinito, y aquí `v` es finito (el `+0`/`-0` sí está en la tabla y mata `v < 0` → `v <= 0`) |
-| `GoFloat.java:68` y `:69` (tres) | orden y valor del segundo candidato de un dígito | Cuando un dígito basta, siempre basta el más cercano (el primero): comprobado con 2 000 000 subnormales, todas las potencias de 2 ±3 ulp, `m·10^p` para `m < 100` y sus vecinos, y 5 000 000 valores al azar (52 982 casos de dos dígitos; el segundo candidato no hace falta en ninguno). El segundo se conserva por seguridad, sin coste |
-| `GoFloat.java:89` (`exponential`) | `exponent < 0` → `<= 0` | Con exponente 0 nunca se escribe en exponencial (`format` lo hace con `< -4` o `>= 6`; `json`, con `< 1e-6` o `>= 1e21`) |
+| `GoFloat.java:72` (`Digits.of`) | `digits.charAt(1) >= '5'` → `> '5'` | Con la segunda cifra en 5, ninguna cifra sola lee como el valor: haría falta un semi-ulp de 0,5 unidades de la última cifra, y sólo `±MIN_VALUE` y `±2·MIN_VALUE` llegan a 0,25, que `Double.toString` da como «4.9» y «9.9». Los dos redondeos fallan igual |
+| `GoFloat.java:91` (`exponential`) | `exponent < 0` → `<= 0` | Con exponente 0 nunca se escribe en exponencial (`format` lo hace con `< -4` o `>= 6`; `json`, con `< 1e-6` o `>= 1e21`) |
 | `GoJson.java:133` (`literal`) | `return false` → `return true` | Sin avanzar, el carácter siguiente es `t`, `f` o `n`, que nunca puede seguir a un valor: la entrada se rechaza igual |
 | `GoJson.java:155` (`string`) | `i + 4 > s.length()` → `>=` | Con exactamente cuatro cifras al final falta la comilla de cierre: se rechaza igual unos pasos después |
 | `Rules.java:750` (`Deferred.readsAsAbsent`) | `return false` | Una regla diferida sólo existe en un ciclo de tipos, y el ciclo pasa siempre por una regla de objeto, cuya `readsAsAbsent` es la heredada (`false`) |
@@ -807,7 +806,7 @@ PIT 1.30.2, paquete a paquete (2026-12-08), con las pruebas del propio paquete (
 | `Registry.java:413` (`gcCycles`) | `c > 0` → `>= 0` | Sumar 0 no cambia el total |
 | `Bus.java:40` (`subscribe`) | `++counter` → `--counter` | Los ids sólo tienen que ser distintos entre sí, y lo siguen siendo |
 
-**Muertos en esta vuelta** (antes sobrevivían o no tenían cobertura): `Context.java:198` (quitar
+**Muertos en esta vuelta** (antes sobrevivían o no tenían cobertura): las fronteras de plazo de `Context` (`cause`, `cancel` y `await`), que ahora pasan por la función pura `Context.expired` (`ContextTest#expiredIncludesTheExactInstantAndSurvivesWrapAround`: en la igualdad ya ha vencido, como en Go, y `await` nunca llega a `wait(0, 0)`, que espera para siempre); el segundo candidato de una cifra de `GoFloat`, que se quita porque nunca hace falta (la cota está en el comentario de `Digits.of`; `GoFloatTest#smallestSubnormalsGiveTheShortestRoundTripDigits` recorre `±k·MIN_VALUE` con `k ≤ 20`, el único conjunto donde el atajo de una cifra puede actuar, contra un oráculo); `Context.java:198` (quitar
 `detach()` en `close`; `ContextTest#closeReleasesTheChildFromItsParentButCancelDoesNot`),
 `Domain.java:63` y `:67` (sólo corrían al iniciar la tabla; `DomainRulesTest#registerBuildsEveryDomainShapeAgain`
 las repite), los siete `NO_COVERAGE` de `application.authz` (`AuthzJsonTest`), los de `PipelineEdgesTest`
@@ -817,8 +816,8 @@ las repite), los siete `NO_COVERAGE` de `application.authz` (`AuthzJsonTest`), l
 
 | Fichero y línea | Mutación | Por qué no termina |
 |---|---|---|
-| `Context.java:281` (`cancel`) | quitar `notifyAll()` | Quien espera en `awaitDone` no se despierta hasta su tope (`ContextTest#cancelWakesAWaiterAtOnce`) |
-| `Context.java:304`, `:306`, `:312`, `:313`, `:314` (`await`) | cambiar las restas, la división o la condición; quitar `wait` | La espera calcula mal lo que falta o no espera nunca y gira |
+| `Context.java:290` (`cancel`) | quitar `notifyAll()` | Quien espera en `awaitDone` no se despierta hasta su tope (`ContextTest#cancelWakesAWaiterAtOnce`) |
+| `Context.java:310`, `:314` (dos), `:319`, `:320`, `:321` (`await`); `:264` (`cause`), `:284` (`cancel`), `:192` (`Cancelable.cancel`) | cambiar las restas, la división o las condiciones; quitar `wait` o la cancelación | La espera calcula mal lo que falta o no espera nunca y gira |
 | `MemoryDirectory.java:36`, `:55`, `:68` | quitar un `unlock` | El siguiente que coge el cerrojo se bloquea |
 | `Bus.java:43`, `:51`, `:70` | quitar un `unlock` | Igual |
 | `Broker.java:41`, `:48`, `:64` | quitar un `unlock` | Igual |

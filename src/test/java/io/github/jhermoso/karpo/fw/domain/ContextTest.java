@@ -374,4 +374,12 @@ class ContextTest {
         long elapsed = waited.get(20, java.util.concurrent.TimeUnit.SECONDS);
         assertTrue(elapsed < java.time.Duration.ofSeconds(10).toNanos(), "woke after " + elapsed + " ns");
     }
+
+    @Test
+    void expiredIncludesTheExactInstantAndSurvivesWrapAround() {
+        assertTrue(Context.expired(5, 5));
+        assertFalse(Context.expired(5, 4));
+        assertTrue(Context.expired(5, 6));
+        assertFalse(Context.expired(Long.MIN_VALUE + 1, Long.MAX_VALUE)); // nanoTime da la vuelta
+    }
 }

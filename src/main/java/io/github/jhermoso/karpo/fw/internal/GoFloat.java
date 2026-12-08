@@ -63,14 +63,16 @@ public final class GoFloat {
             String digits = shortest.unscaledValue().toString();
             int exponent = digits.length() - 1 - shortest.scale();
             if (digits.length() == 2) {
-                // Double.toString nunca da menos de dos dígitos; Go sí, si uno basta para distinguir el valor.
-                int tens = digits.charAt(0) - '0';
-                for (int candidate : new int[] {digits.charAt(1) >= '5' ? tens + 1 : tens,
-                    digits.charAt(1) >= '5' ? tens : tens + 1}) {
-                    if (Double.parseDouble(candidate + "e" + exponent) == abs) {
-                        return candidate == 10 ? new Digits(negative, "1", exponent + 1)
-                                : new Digits(negative, Integer.toString(candidate), exponent);
-                    }
+                // Double.toString nunca da menos de dos dígitos; Go sí, si uno basta para distinguir
+                // el valor. Basta con probar el redondeo de los dos: Double.toString (JDK 19+) elige
+                // el de dos cifras más cercano, así que otro de una cifra que también leyese como el
+                // valor exigiría un semi-ulp de al menos 0,25 unidades de la última cifra, y eso
+                // sólo pasa con ±Double.MIN_VALUE, donde el redondeo ya acierta (correspondencias,
+                // §4.6). El redondeo puede llegar a 10: 2·MIN_VALUE sale «9.9E-324» y Go da 1e-323.
+                int candidate = (digits.charAt(0) - '0') + (digits.charAt(1) >= '5' ? 1 : 0);
+                if (Double.parseDouble(candidate + "e" + exponent) == abs) {
+                    return candidate == 10 ? new Digits(negative, "1", exponent + 1)
+                            : new Digits(negative, Integer.toString(candidate), exponent);
                 }
             }
             return new Digits(negative, digits, exponent);

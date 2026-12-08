@@ -205,6 +205,15 @@ public final class Context {
         DEADLINE
     }
 
+    /**
+     * Si el instante {@code deadline} ya llegó en {@code now} (los dos de nanoTime). En la
+     * igualdad ya ha vencido, como {@code context.WithDeadline} de Go, y así {@code await}
+     * nunca llega a {@code wait(0, 0)}, que en Java espera para siempre.
+     */
+    static boolean expired(long deadline, long now) {
+        return deadline - now <= 0;
+    }
+
     /** Ámbito de cancelación. Todo su estado mutable se toca con el monitor del ámbito cogido. */
     private static final class Scope {
 
@@ -256,7 +265,7 @@ public final class Context {
                     return cause;
                 }
             }
-            if (hasDeadline && deadline - System.nanoTime() <= 0) {
+            if (hasDeadline && expired(deadline, System.nanoTime())) {
                 cancel(Cause.DEADLINE);
                 synchronized (this) {
                     return cause;
@@ -267,7 +276,7 @@ public final class Context {
 
         void cancel(Cause why) {
             Cause fixed = why;
-            if (why == Cause.CANCELED && hasDeadline && deadline - System.nanoTime() <= 0) {
+            if (why == Cause.CANCELED && hasDeadline && expired(deadline, System.nanoTime())) {
                 fixed = Cause.DEADLINE; // el plazo venció antes de que nadie mirase
             }
             List<Scope> toCancel;
@@ -301,11 +310,9 @@ public final class Context {
                 if (cause() != Cause.NONE) {
                     return true;
                 }
-                long left = end - System.nanoTime();
-                if (hasDeadline) {
-                    left = Math.min(left, deadline - System.nanoTime());
-                }
-                if (left <= 0) {
+                long now = System.nanoTime();
+                long left = hasDeadline ? Math.min(end - now, deadline - now) : end - now;
+                if (expired(left, 0)) {
                     return cause() != Cause.NONE;
                 }
                 synchronized (this) {
