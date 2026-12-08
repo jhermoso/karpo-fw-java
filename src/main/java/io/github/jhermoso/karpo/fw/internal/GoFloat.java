@@ -67,8 +67,8 @@ public final class GoFloat {
                 // el valor. Basta con probar el redondeo de los dos: Double.toString (JDK 19+) elige
                 // el de dos cifras más cercano, así que otro de una cifra que también leyese como el
                 // valor exigiría un semi-ulp de al menos 0,25 unidades de la última cifra, y eso
-                // sólo pasa con ±Double.MIN_VALUE, donde el redondeo ya acierta (correspondencias,
-                // §4.6). El redondeo puede llegar a 10: 2·MIN_VALUE sale «9.9E-324» y Go da 1e-323.
+                // sólo pasa con ±MIN_VALUE y ±2·MIN_VALUE, y en los dos casos el redondeo ya acierta
+                // (correspondencias, §4.6): para 2·MIN_VALUE, «9.9E-324» redondea a 10, que da 1e-323.
                 int candidate = (digits.charAt(0) - '0') + (digits.charAt(1) >= '5' ? 1 : 0);
                 if (Double.parseDouble(candidate + "e" + exponent) == abs) {
                     return candidate == 10 ? new Digits(negative, "1", exponent + 1)

@@ -172,13 +172,30 @@ class ContextTest {
     }
 
     @Test
+    @Timeout(10)
+    void awaitDoneStopsAtMaxWhenTheDeadlineIsFurther() throws InterruptedException {
+        try (Context.Cancelable c = Context.root().withTimeout(Duration.ofHours(1))) {
+            long before = System.nanoTime();
+            assertFalse(c.context().awaitDone(Duration.ofMillis(30)));
+            long elapsed = System.nanoTime() - before;
+            assertTrue(elapsed >= Duration.ofMillis(30).toNanos() && elapsed < Duration.ofSeconds(5).toNanos(),
+                    Duration.ofNanos(elapsed).toString());
+            assertFalse(c.context().isDone(), "the context is still alive");
+            assertTrue(c.context().remaining().orElseThrow().compareTo(Duration.ofMinutes(59)) > 0);
+        }
+    }
+
+    @Test
     void aDeadlineEndsTheContextByItself() throws InterruptedException {
         try (Context.Cancelable c = Context.root().withTimeout(Duration.ofMillis(40))) {
             Context ctx = c.context();
             assertFalse(ctx.isDone());
             Duration left = ctx.remaining().orElseThrow();
             assertTrue(left.compareTo(Duration.ZERO) > 0 && left.compareTo(Duration.ofMillis(40)) <= 0, left.toString());
+            long before = System.nanoTime();
             assertTrue(ctx.awaitDone(Duration.ofSeconds(5)), "it waits only until the deadline");
+            long elapsed = System.nanoTime() - before;
+            assertTrue(elapsed < Duration.ofSeconds(2).toNanos(), Duration.ofNanos(elapsed).toString());
             assertTrue(ctx.isDone());
             DeadlineExceededException e = assertThrows(DeadlineExceededException.class, ctx::throwIfDone);
             assertEquals("context deadline exceeded", e.getMessage());

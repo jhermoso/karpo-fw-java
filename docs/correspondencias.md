@@ -817,7 +817,7 @@ las repite), los siete `NO_COVERAGE` de `application.authz` (`AuthzJsonTest`), l
 | Fichero y línea | Mutación | Por qué no termina |
 |---|---|---|
 | `Context.java:290` (`cancel`) | quitar `notifyAll()` | Quien espera en `awaitDone` no se despierta hasta su tope (`ContextTest#cancelWakesAWaiterAtOnce`) |
-| `Context.java:310`, `:314` (dos), `:319`, `:320`, `:321` (`await`); `:264` (`cause`), `:284` (`cancel`), `:192` (`Cancelable.cancel`) | cambiar las restas, la división o las condiciones; quitar `wait` o la cancelación | La espera calcula mal lo que falta o no espera nunca y gira |
+| `Context.java:314` (tres), `:319`, `:320`, `:321` (`await`) | cambiar las restas, la división o las condiciones; quitar `wait` | La espera calcula mal lo que falta o no espera nunca y gira |
 | `MemoryDirectory.java:36`, `:55`, `:68` | quitar un `unlock` | El siguiente que coge el cerrojo se bloquea |
 | `Bus.java:43`, `:51`, `:70` | quitar un `unlock` | Igual |
 | `Broker.java:41`, `:48`, `:64` | quitar un `unlock` | Igual |
@@ -829,6 +829,15 @@ las repite), los siete `NO_COVERAGE` de `application.authz` (`AuthzJsonTest`), l
 | `Pipeline.java:88` y `:92` (`retryOnConflict`) | `i++` → `i--`; invertir `i >= total` | El bucle de reintentos no termina (el de `:92` a veces lo mata la prueba antes del tope) |
 
 Los de `Relay` y `Pipeline` se repitieron con `-DtimeoutFactor=4 -Dthreads=1` con el mismo resultado.
+
+Las filas de `Context` salen de dos ejecuciones de PIT del 2026-12-08 sobre el árbol del commit
+que sigue a `69167a6` (iguales las dos: 75 muertos, 2 supervivientes, `:165` y `:231`, y 7
+`TIMED_OUT`). Los mutantes que dependen del reloj (por ejemplo `:192`, `:264`, `:284` y `:310`)
+salen unas veces `TIMED_OUT` y otras `KILLED`; en los dos casos quedan detectados. El
+`end - now` → `end + now` de `:314`, que antes sobrevivía, lo detecta
+`ContextTest#awaitDoneStopsAtMaxWhenTheDeadlineIsFurther` (plazo de 1 h, `awaitDone(30 ms)`
+devuelve `false` a tiempo); el simétrico `deadline + now`, la cota de tiempo de
+`ContextTest#aDeadlineEndsTheContextByItself`.
 
 ## 5. Pendiente
 
