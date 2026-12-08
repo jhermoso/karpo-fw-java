@@ -515,6 +515,8 @@ dice si el comportamiento de Go se conserva.
 | 47 | `BigDecimal` en JSON (regla 13): se lee con `Decimals.parse`, que **rechaza el exponente**; shopspring lo admite al leer (ejecutado). Al escribir, el texto es `Decimals.toPlain` (sin ceros finales, como Go: `"12.5"`): tras una ida y vuelta la igualdad es `Decimals.equal`, no `equals` | El porqué ya está en la referencia (`vocab/decimal.go:14-16`: `1e100000000` cabe en una petición y obliga a construir un entero de cien millones de cifras); un segundo analizador sólo para JSON sería una pieza más y una puerta a ese ataque. La escala no es contrato (C13) | Más estricto |
 | 48 | Un `enum` con texto declarado (`MigrationState`, `ActorKind`, `authz.Outcome`, `approval.Status`, **`Channel`, `AuditOperation`**) **rechaza al leer un texto desconocido**; en Go son `string` y lo admitirían. `AccessLevel` no: su `parse` nunca falla (lo desconocido es `RESTRICTED`), como en Go. `DocumentKind` tampoco: es un conjunto abierto en las dos | Admitir un texto desconocido en un `enum` exige un valor «otro» en cada uno, que ningún código del alcance sabría tratar | Más estricto |
 | 49 | **La lectura de un tipo del dominio pasa por su constructor o su fábrica: revalida y normaliza.** En Go sólo revalidan `Money`, `ValidPeriod` y los tipos de texto; `Actor`, `FactReference`, `Identification`, `RegulationSource`, `AuditStamp` y `FieldError` son structs que se leen sin validar (ejecutado: un `Identification` con número inválido y un `Actor` con espacios en el nombre se leen tal cual). En Java: el contenido inválido es `JsonCodecException` con la excepción de dominio como causa; el nombre de un `Actor` se recorta y el código de un `FactReference` pasa a mayúsculas; **un actor sin party cuyo nombre no sea `System` no se puede leer** (Go lo deja como actor de sistema con ese nombre) | En Java estos tipos no se pueden construir sin validar (C4, C6, divergencia 1) y `Actor` tiene constructor privado: saltárselo exigiría puertas traseras en el dominio sólo para el códec. Un documento escrito por las fábricas de Go o de Java siempre se lee | No (más estricto) |
+| 50 | **Un `Error` del manejador o de la entrega cuenta como desenlace `error`.** `Pipeline.observed` y `Relay.deliver` capturan `RuntimeException \| Error`: el span registra el fallo, `karpo.usecase.duration` y `karpo.outbox.relayed` llevan `outcome=error` y el `Error` se propaga. En Go un pánico atraviesa el `defer` sin fijar desenlace y no se registra nada | Un `Error` (`AssertionError`, `StackOverflowError`…) es un fallo; contarlo como `ok` mentiría en las métricas. Así lo hace también `Consumer.handleMessage`. Pruebas: `PipelineEdgesTest#observedCountsAnErrorAsAnError` y `RelayTest#anErrorFromDeliveryIsCountedAsAnError` | No (más informativo) |
+| 51 | **`DirectoryResolver.resolve` no tiene la rama `invalid-snapshot`.** Go (`authorization/resolver.go:70-71`) devuelve `Undetermined("invalid-snapshot")` si `NewContext` falla | En Java es inalcanzable: `resolve` sólo llega ahí con un principal completo (sujeto no cero, nombre no vacío y party no cero, `Principal.complete`), que es lo que valida `AuthorizationContext.Builder.build`, y las organizaciones efectivas salen de las propias concesiones, así que siempre son un subconjunto. Una rama que no se puede ejercitar no se mantiene; si algún día se alcanzase, la `ValidationException` saldría tal cual | Sí, en todo lo observable |
 
 ## 4. Pruebas
 
@@ -772,19 +774,62 @@ en `src/test/resources/io/github/jhermoso/karpo/fw/<paquete>/`.
 
 ### 4.6 Mutación de la capa de aplicación
 
-PIT 1.30.2, paquete a paquete (2026-12-08), con las pruebas del propio paquete. Paquetes de las
-tareas 11 a 13: `application.orchestration` (39 mutantes), `application.messaging` (56),
-`application.hosting` (26), `application.approval` (24) mueren todos. `application.outbox` y
-`application.pipeline`: todos muertos salvo los que siguen.
+PIT 1.30.2, paquete a paquete (2026-12-08), con las pruebas del propio paquete (orden de §8 de
+`docs/FORMA-DE-TRABAJO.md`). Se han medido todos los paquetes con código nuevo de esta rama:
+`domain` (`Context`), `domain.approval`, `internal`, `json`, `time`, `cache`, `log`, `trace`,
+`metrics` (con sus `vanilla`), `events`, `messaging.inprocess`, `application` (raíz), `.authz`,
+`.authorization`, `.outbox`, `.orchestration`, `.messaging`, `.hosting`, `.approval` y
+`.pipeline`. Todos los mutantes mueren salvo los de las dos tablas siguientes.
 
-| Fichero y línea | Mutación | Estado | Por qué |
-|---|---|---|---|
-| `Relay.java:169` (`oldestPendingAge`) | `return 0` → `return 0.0d` | Equivalente | Es el mismo valor |
-| `Relay.java` (`deliver`, `relayOnce`, `run`), ocho mutantes | Quitar la entrega, el marcado o el incremento; invertir la condición de salida | `TIMED_OUT` (detectado) | El bucle de las pruebas (`do … while (n > 0)` y `run` hasta vaciar) deja de terminar. Repetidos con `-DtimeoutFactor=4 -Dthreads=1`: ver nota |
-| `Pipeline.java:88` y `:92` (`retryOnConflict`) | `i++` → `i--`; invertir `i >= total` | `TIMED_OUT` (detectado) | El bucle de reintentos no termina. Repetidos igual |
+**Supervivientes, todos equivalentes** (ninguna entrada los distingue):
 
-Las cifras de los paquetes de las tareas 1 a 10 son las que dejaron esas tareas en su commit; no
-se han vuelto a medir en el cierre.
+| Fichero y línea | Mutación | Por qué es equivalente |
+|---|---|---|
+| `Relay.java:169` (`oldestPendingAge`) | `return 0` → `return 0.0d` | Es el mismo valor |
+| `Context.java:165` (`clampNanos`) | `>=` → `>` contra `Scope.MAX` | En la igualdad las dos ramas devuelven `Scope.MAX.toNanos()` |
+| `Context.java:222` (constructor de `Scope`) | `parent.deadline - deadline < 0` → `<= 0` | Con plazos iguales se hereda un plazo idéntico |
+| `Context.java:259`, `:270`, `:308` (`cause`, `cancel`, `await`) | `<= 0` → `< 0` contra `System.nanoTime()` | Sólo cambia el nanosegundo exacto del vencimiento, que ninguna prueba ni llamador puede fijar: el resultado lo decide el reloj un instante después |
+| `GoFloat.java:26` (`format`) | `v > 0` → `v >= 0` | Sólo se llega con `v` infinito, que nunca es 0 |
+| `GoFloat.java:57` (`Digits.of`) | `1 / v < 0` → `<= 0` | `1 / v` sólo vale 0 si `v` es infinito, y aquí `v` es finito (el `+0`/`-0` sí está en la tabla y mata `v < 0` → `v <= 0`) |
+| `GoFloat.java:68` y `:69` (tres) | orden y valor del segundo candidato de un dígito | Cuando un dígito basta, siempre basta el más cercano (el primero): comprobado con 2 000 000 subnormales, todas las potencias de 2 ±3 ulp, `m·10^p` para `m < 100` y sus vecinos, y 5 000 000 valores al azar (52 982 casos de dos dígitos; el segundo candidato no hace falta en ninguno). El segundo se conserva por seguridad, sin coste |
+| `GoFloat.java:89` (`exponential`) | `exponent < 0` → `<= 0` | Con exponente 0 nunca se escribe en exponencial (`format` lo hace con `< -4` o `>= 6`; `json`, con `< 1e-6` o `>= 1e21`) |
+| `GoJson.java:133` (`literal`) | `return false` → `return true` | Sin avanzar, el carácter siguiente es `t`, `f` o `n`, que nunca puede seguir a un valor: la entrada se rechaza igual |
+| `GoJson.java:155` (`string`) | `i + 4 > s.length()` → `>=` | Con exactamente cuatro cifras al final falta la comilla de cierre: se rechaza igual unos pasos después |
+| `Rules.java:750` (`Deferred.readsAsAbsent`) | `return false` | Una regla diferida sólo existe en un ciclo de tipos, y el ciclo pasa siempre por una regla de objeto, cuya `readsAsAbsent` es la heredada (`false`) |
+| `TextHandler.java:69` (`needsQuoting`) | `cp < 0x20` → `<= 0x20` | `0x20` es el espacio, que la condición ya cita |
+| `TextHandler.java:129` (`escaped`) | `cp < 0x10000` → `<=` | `U+10000` es imprimible y nunca llega aquí |
+| `TextHandler.java:149` y `:150` (`duration`) | `nanos < 0` → `<= 0` | `nanos == 0` sale antes con `"0s"` |
+| `JsonHandler.java:82` (`string`) | `c >> 8` → `c << 8` (con `& 0xF`) | Sólo se escapan `c < 0x20`, `U+2028` y `U+2029`: su segunda cifra hexadecimal es 0 en los dos casos |
+| `Attr.java:23` (`pairs`) | `args.length / 2` → `* 2` | Es la capacidad inicial de la lista |
+| `VanillaTracer.java:97` (`sample`) | `ratio <= 0` → `< 0` | Con `ratio == 0` el umbral es 0 y ningún id queda por debajo |
+| `Registry.java:111` (`key`) | `i > 0` → `>= 0` | Añade el separador también delante de la primera etiqueta: la clave sigue siendo inyectiva |
+| `Registry.java:388` (`promLabels`) | `i + 1 < size` → `<=` | La lista de etiquetas siempre tiene un número par de elementos |
+| `Registry.java:413` (`gcCycles`) | `c > 0` → `>= 0` | Sumar 0 no cambia el total |
+| `Bus.java:40` (`subscribe`) | `++counter` → `--counter` | Los ids sólo tienen que ser distintos entre sí, y lo siguen siendo |
+
+**Muertos en esta vuelta** (antes sobrevivían o no tenían cobertura): `Context.java:198` (quitar
+`detach()` en `close`; `ContextTest#closeReleasesTheChildFromItsParentButCancelDoesNot`),
+`Domain.java:63` y `:67` (sólo corrían al iniciar la tabla; `DomainRulesTest#registerBuildsEveryDomainShapeAgain`
+las repite), los siete `NO_COVERAGE` de `application.authz` (`AuthzJsonTest`), los de `PipelineEdgesTest`
+(`Pipeline.java:176` y `:224`) y `DirectoryResolver.java:90`, que desaparece con la rama (divergencia 51).
+
+**`TIMED_OUT`** (PIT los cuenta como detectados): el mutante impide que la prueba termine.
+
+| Fichero y línea | Mutación | Por qué no termina |
+|---|---|---|
+| `Context.java:281` (`cancel`) | quitar `notifyAll()` | Quien espera en `awaitDone` no se despierta hasta su tope (`ContextTest#cancelWakesAWaiterAtOnce`) |
+| `Context.java:304`, `:306`, `:312`, `:313`, `:314` (`await`) | cambiar las restas, la división o la condición; quitar `wait` | La espera calcula mal lo que falta o no espera nunca y gira |
+| `MemoryDirectory.java:36`, `:55`, `:68` | quitar un `unlock` | El siguiente que coge el cerrojo se bloquea |
+| `Bus.java:43`, `:51`, `:70` | quitar un `unlock` | Igual |
+| `Broker.java:41`, `:48`, `:64` | quitar un `unlock` | Igual |
+| `Lines.java:40` (`handle`) | quitar un `unlock` | Igual |
+| `GoJson.java:153` (`string`) | `i++` → `i--` tras la barra | El analizador vuelve atrás y no avanza |
+| `TextHandler.java:175` (`fraction`) | invertir la condición del relleno | El bucle de relleno no acaba |
+| `VanillaTracer.java:109` y `:110` (`randomId`) | quitar `nextBytes`; invertir la condición | El id sale todo ceros y se repite sin fin |
+| `Relay.java:187`, `:213`, `:226`, `:231`, `:233`, `:238`, `:260` (dos) | quitar la entrega, el marcado o el incremento; invertir la condición de salida | El bucle de las pruebas (`do … while (n > 0)` y `run` hasta vaciar) no termina |
+| `Pipeline.java:88` y `:92` (`retryOnConflict`) | `i++` → `i--`; invertir `i >= total` | El bucle de reintentos no termina (el de `:92` a veces lo mata la prueba antes del tope) |
+
+Los de `Relay` y `Pipeline` se repitieron con `-DtimeoutFactor=4 -Dthreads=1` con el mismo resultado.
 
 ## 5. Pendiente
 

@@ -80,7 +80,8 @@ class RelayTest {
         };
         MemoryOutbox stuck = new MemoryOutbox(new MemoryStore());
         stuck.append(Context.root(), List.of(message("m-1", Instant.now().minus(Duration.ofHours(1)))));
-        Relay.Options opts = Relay.Options.DEFAULTS.withTelemetry(io.github.jhermoso.karpo.fw.trace.Tracer.noop(), reg);
+        Relay.Options opts = Relay.Options.DEFAULTS.withLogger(Log.discard())
+                .withTelemetry(io.github.jhermoso.karpo.fw.trace.Tracer.noop(), reg);
         Relay.forwarder(stuck, deliver, opts);
         Relay.forwarder(new MemoryOutbox(new MemoryStore()), deliver, opts);
         OptionalDouble age = reg.gaugeValue(Metrics.OUTBOX_OLDEST_PENDING_AGE, "outbox", "outbox");
@@ -283,5 +284,20 @@ class RelayTest {
         Thread.currentThread().interrupt();
         r.run(Context.root(), Duration.ofHours(1));
         assertTrue(Thread.interrupted());
+    }
+
+    /** Divergencia 50: un Error de la entrega cuenta como desenlace «error». */
+    @Test
+    void anErrorFromDeliveryIsCountedAsAnError() {
+        MemoryOutbox outbox = new MemoryOutbox(new MemoryStore());
+        new Recorder(outbox).record(Context.root(),
+                List.of(new Widget.Created(EventMeta.forAggregate(Widget.KIND, "w-1", 1), "x")));
+        io.github.jhermoso.karpo.fw.testing.CapturingMeter meter = new io.github.jhermoso.karpo.fw.testing.CapturingMeter();
+        Relay r = Relay.forwarder(outbox, (ctx, m) -> {
+            throw new AssertionError("broken");
+        }, Relay.Options.DEFAULTS.withLogger(Log.discard())
+                .withTelemetry(io.github.jhermoso.karpo.fw.trace.Tracer.noop(), meter));
+        assertThrows(AssertionError.class, () -> r.relayOnce(Context.root()));
+        assertTrue(meter.named(Metrics.OUTBOX_RELAYED).getFirst().labels().contains("error"));
     }
 }

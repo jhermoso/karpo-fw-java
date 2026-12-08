@@ -343,4 +343,35 @@ class ContextTest {
         ContextDoneException done = e;
         assertTrue(done instanceof RuntimeException);
     }
+
+    @Test
+    void closeReleasesTheChildFromItsParentButCancelDoesNot() {
+        try (Context.Cancelable parent = Context.root().withCancel()) {
+            Context.Cancelable kept = parent.context().withCancel();
+            Context.Cancelable released = parent.context().withCancel();
+            assertEquals(2, parent.context().retainedChildren());
+            kept.cancel();
+            released.close();
+            assertEquals(1, parent.context().retainedChildren());
+            assertEquals(0, Context.root().retainedChildren());
+        }
+    }
+
+    @Test
+    void cancelWakesAWaiterAtOnce() throws Exception {
+        Context.Cancelable c = Context.root().withCancel();
+        java.util.concurrent.CompletableFuture<Long> waited = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            long start = System.nanoTime();
+            try {
+                assertTrue(c.context().awaitDone(java.time.Duration.ofSeconds(30)));
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            return System.nanoTime() - start;
+        });
+        Thread.sleep(100);
+        c.cancel();
+        long elapsed = waited.get(20, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue(elapsed < java.time.Duration.ofSeconds(10).toNanos(), "woke after " + elapsed + " ns");
+    }
 }

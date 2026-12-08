@@ -68,9 +68,11 @@ contrato, no la forma: mismos conceptos, mismas operaciones y misma semántica, 
 
 1. **Dominio** (primera entrega): `domain`, `domain/vocab`, `domain/spec` y `domain/traits`, con
    sus pruebas portadas. **Hecho**.
-2. Aplicación, eventos y repositorios en memoria. **Hecho**.
-3. Persistencia SQL y su batería de conformidad.
-4. Distribución (HTTP), observabilidad y el resto.
+2. Aplicación (con aprobaciones), eventos, mensajería en proceso, caché, tiempo y observabilidad
+   (`log`, `metrics`, `trace`). **Hecho**. Los dobles de prueba en memoria viven en `src/test`.
+3. Repositorios en memoria (`pkg/persistence/memory` de Go), persistencia SQL y su batería de
+   conformidad.
+4. Distribución (HTTP) y el resto.
 
 ## Licencia
 

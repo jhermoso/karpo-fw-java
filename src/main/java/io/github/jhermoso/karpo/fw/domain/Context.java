@@ -147,6 +147,16 @@ public final class Context {
         return scope.await(nanos);
     }
 
+    /** Cuántos ámbitos hijos retiene el de este contexto; sólo para las pruebas del paquete. */
+    int retainedChildren() {
+        if (scope == null) {
+            return 0;
+        }
+        synchronized (scope) {
+            return scope.children == null ? 0 : scope.children.size();
+        }
+    }
+
     /** Nanosegundos de una duración, entre 0 y un tope que no desborda al sumarlo a nanoTime. */
     private static long clampNanos(Duration d) {
         if (d.isNegative() || d.isZero()) {

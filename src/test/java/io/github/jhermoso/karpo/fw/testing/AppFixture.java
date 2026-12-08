@@ -5,6 +5,7 @@ import io.github.jhermoso.karpo.fw.application.orchestration.Orchestrator;
 import io.github.jhermoso.karpo.fw.application.outbox.Recorder;
 import io.github.jhermoso.karpo.fw.application.outbox.Relay;
 import io.github.jhermoso.karpo.fw.domain.Context;
+import io.github.jhermoso.karpo.fw.log.Log;
 import java.time.Instant;
 import java.util.List;
 
@@ -22,7 +23,7 @@ public final class AppFixture implements AutoCloseable {
     public final Relay relay;
 
     public AppFixture() {
-        this(Relay.Options.DEFAULTS);
+        this(Relay.Options.DEFAULTS.withLogger(Log.discard())); // las pruebas no ensucian la salida
     }
 
     public AppFixture(Relay.Options relayOptions) {

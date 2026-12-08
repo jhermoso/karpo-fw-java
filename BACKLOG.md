@@ -6,9 +6,9 @@ Lo que se sabe que falta y no entra en la tarea en curso. Cada línea dice de d�
 
 - **JUnit 6:** se usa JUnit 5.14.5 porque `pitest-junit5-plugin` 1.2.3 es anterior a JUnit 6 y su
   compatibilidad no consta. Pasar a la 6 cuando el adaptador de PIT la admita.
-- **Cancelación y plazo en `Context`:** hoy sólo lleva valores. Al añadirlos habrá que mapearlos a
-  la interrupción de hilos y a los tiempos de espera de JDBC, y revisar los repositorios escritos
-  antes.
+- **Cancelación y plazo de `Context` hacia fuera:** ya existen (tarea «aplicacion», divergencia 21);
+  falta mapearlos a la interrupción de hilos y a los tiempos de espera de JDBC cuando llegue la
+  persistencia.
 - **Medir la traza de `ValidationException`:** cada validación fallida paga la traza de la
   excepción. Si un importador con muchas filas inválidas lo nota, medir (pide JMH, que es una
   dependencia nueva y por tanto una decisión de Javier) y, si procede, suprimirla.

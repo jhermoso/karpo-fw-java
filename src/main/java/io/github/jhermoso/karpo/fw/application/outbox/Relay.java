@@ -185,7 +185,7 @@ public final class Relay {
         String outcome = Outcomes.OK;
         try {
             deliver.deliver(started.context(), m);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) { // un Error también es «error» (divergencia 50)
             outcome = Outcomes.ERROR;
             span.recordError(e);
             throw e;

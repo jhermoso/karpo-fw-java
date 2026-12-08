@@ -75,20 +75,19 @@ public final class DirectoryResolver implements Resolver {
         if (s.locked()) {
             return Resolution.denied(Resolution.REASON_LOCKED_USER);
         }
-        try {
-            AuthorizationContext.Builder b = AuthorizationContext
-                    .builder(options.tenantId(), p.subject(), p.name(), ActorKind.HUMAN)
-                    .globalAdmin(s.permissions().contains(Permission.WILDCARD))
-                    .grants(s.grants())
-                    .permissions(s.permissions())
-                    .requestedOrganizations(request.requestedOrganizations().orElse(List.of()))
-                    .policyVersion(Authz.policyVersion(s.active(), s.roles(), s.permissions(), s.grants()));
-            p.partyId().ifPresent(b::actorPartyId);
-            request.correlationId().ifPresent(b::correlationId);
-            return Resolution.allowed(b.build());
-        } catch (ValidationException e) {
-            return Resolution.undetermined("invalid-snapshot");
-        }
+        // Go devuelve "invalid-snapshot" si el contexto no valida; aquí no puede pasar, porque el
+        // principal completo ya garantiza sujeto, nombre y party, y las organizaciones efectivas
+        // salen de las concesiones (divergencia 51).
+        AuthorizationContext.Builder b = AuthorizationContext
+                .builder(options.tenantId(), p.subject(), p.name(), ActorKind.HUMAN)
+                .globalAdmin(s.permissions().contains(Permission.WILDCARD))
+                .grants(s.grants())
+                .permissions(s.permissions())
+                .requestedOrganizations(request.requestedOrganizations().orElse(List.of()))
+                .policyVersion(Authz.policyVersion(s.active(), s.roles(), s.permissions(), s.grants()));
+        p.partyId().ifPresent(b::actorPartyId);
+        request.correlationId().ifPresent(b::correlationId);
+        return Resolution.allowed(b.build());
     }
 
     private Resolution service(Principal p, Request request) {

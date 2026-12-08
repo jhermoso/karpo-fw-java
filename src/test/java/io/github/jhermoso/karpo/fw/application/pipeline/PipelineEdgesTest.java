@@ -95,4 +95,24 @@ class PipelineEdgesTest {
                 ActorKind.HUMAN).actorPartyId(UUID.generate()).build());
         assertEquals("t1/" + subject, Pipeline.caller(ctx));
     }
+
+    /** Divergencia 50: un Error del manejador cuenta como desenlace «error». */
+    @Test
+    void observedCountsAnErrorAsAnError() {
+        CapturingLogger logger = new CapturingLogger();
+        CapturingMeter meter = new CapturingMeter();
+        Handler<String, String> h = Handler.chain((ctx, in) -> {
+            try {
+                Thread.sleep(5); // unos milisegundos: así se distinguen las unidades
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            throw new AssertionError("broken");
+        }, Pipeline.observed(String.class, logger, Tracer.noop(), meter));
+        assertThrows(AssertionError.class, () -> h.handle(Context.root(), "a"));
+        assertTrue(meter.named(Metrics.USE_CASE_DURATION).getFirst().labels().contains("error"));
+        assertEquals(1, logger.at(Level.ERROR).size());
+        double ms = number(logger.at(Level.ERROR).getFirst().attr("duration_ms").orElseThrow());
+        assertTrue(ms >= 4 && ms < 60_000, "duration_ms: " + ms);
+    }
 }

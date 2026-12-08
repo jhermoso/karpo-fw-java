@@ -248,4 +248,17 @@ class DomainRulesTest {
         JsonCodecException e = assertThrows(JsonCodecException.class, () -> Json.requireShape(Untyped.class));
         assertEquals("type java.lang.Object has no JSON form (at Untyped.anything)", e.getMessage());
     }
+
+    /**
+     * {@code register} corre una vez, al iniciar la tabla; aquí se repite con una tabla nueva para
+     * que la mutación vea sus campos tolerantes y omitibles.
+     */
+    @Test
+    void registerBuildsEveryDomainShapeAgain() {
+        Map<Class<?>, Rule> fresh = new java.util.HashMap<>();
+        Domain.register(fresh);
+        for (Class<?> c : List.of(Money.class, ValidPeriod.class, RegulationSource.class, FactReference.class)) {
+            assertTrue(fresh.get(c) != null, c.getName());
+        }
+    }
 }

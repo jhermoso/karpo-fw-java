@@ -155,11 +155,11 @@ public final class Pipeline {
             Tracer.Started started = tracer.start(ctx, request);
             Context c = started.context();
             Span span = started.span();
-            RuntimeException failure = null;
+            Throwable failure = null;
             try {
                 return next.handle(c, in);
-            } catch (RuntimeException e) {
-                failure = e;
+            } catch (RuntimeException | Error e) {
+                failure = e; // un Error también es un desenlace «error» (divergencia 50)
                 throw e;
             } finally {
                 long elapsed = System.nanoTime() - start;
