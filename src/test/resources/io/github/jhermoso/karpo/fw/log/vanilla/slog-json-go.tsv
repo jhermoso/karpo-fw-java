@@ -1,0 +1,80 @@
+plain	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"hello"}
+debug	{"time":"2026-09-23T10:00:00Z","level":"DEBUG","msg":"d"}
+warn	{"time":"2026-09-23T10:00:00Z","level":"WARN","msg":"w"}
+error	{"time":"2026-09-23T10:00:00Z","level":"ERROR","msg":"e"}
+msg-space	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"user logged in"}
+msg-empty	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":""}
+msg-quote	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"say \"hi\""}
+str	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"v"}
+two	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","a":"1","b":"2"}
+empty	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":""}
+space	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a b"}
+equals	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a=b"}
+quote	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\"b"}
+backslash	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\\b"}
+backslash-space	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\\ b"}
+newline	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\nb"}
+tab	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\tb"}
+cr	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\rb"}
+bs-ff	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\u0008\u000cb"}
+bell-vt	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\u0007\u000bb"}
+ctrl	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\u0001b"}
+del	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"ab"}
+unicode	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"ñandú€"}
+nbsp	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a b"}
+line-sep	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a\u2028b\u2029c"}
+soft-hyphen	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a­b"}
+c1	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"ab"}
+astral	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a😀b"}
+astral-private	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"a󰀀b"}
+html	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"<a&b>"}
+key-space	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","a key":"v"}
+key-empty	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","":"v"}
+key-quote	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","a\"k":"v"}
+int	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":7}
+int-neg	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":-9223372036854775808}
+int32	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":42}
+bool-true	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":true}
+bool-false	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":false}
+float	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":1.5}
+float-int	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":3}
+float-zero	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":0}
+float-negzero	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":-0}
+float-1e5	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":123456}
+float-1e6	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":1000000}
+float-1e20	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":100000000000000000000}
+float-1e21	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":1e+21}
+float-1e-4	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":0.0001}
+float-1e-5	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":0.00001}
+float-1e-6	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":0.000001}
+float-1e-7	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":1e-7}
+float-third	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":0.3333333333333333}
+float32	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":0.10000000149011612}
+nan	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"!ERROR:json: unsupported value: NaN"}
+inf	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"!ERROR:json: unsupported value: +Inf"}
+neg-inf	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":"!ERROR:json: unsupported value: -Inf"}
+nil	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":null}
+error-value	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","err":"db down"}
+error-quote	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","err":"bad \"x\""}
+time	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","at":"2026-01-02T03:04:05Z"}
+time-millis	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","at":"2026-01-02T03:04:05.12Z"}
+time-nanos	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","at":"2026-01-02T03:04:05.123456789Z"}
+dur-zero	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":0}
+dur-ns	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":999}
+dur-us	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":1500}
+dur-ms	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":250000000}
+dur-ms-frac	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":1234567}
+dur-s	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":1500000000}
+dur-s-exact	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":1000000000}
+dur-m	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":90000000000}
+dur-h	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":7203000000001}
+dur-neg	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":-1500000000}
+dur-neg-us	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":-2000}
+dur-min	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","d":-9223372036854775808}
+badkey-last	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","a":1,"!BADKEY":"orphan"}
+badkey-type	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","!BADKEY":7,"a":1}
+attr	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","a":"b","c":2}
+repeat	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","k":1,"k":2}
+reserved	{"time":"2026-09-23T10:00:00Z","level":"INFO","msg":"m","msg":"x","level":"y","time":"z"}
+record-time-120000000	{"time":"2026-09-23T10:00:00.12Z","level":"INFO","msg":"m"}
+record-time-123456789	{"time":"2026-09-23T10:00:00.123456789Z","level":"INFO","msg":"m"}
