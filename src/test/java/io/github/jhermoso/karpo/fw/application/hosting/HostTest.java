@@ -96,4 +96,13 @@ class HostTest {
         assertEquals("stopping module \"A\": stuck A", e.getSuppressed()[1].getMessage());
         host.stop(Context.root()); // nada arrancado: no hace nada
     }
+
+    @Test
+    void independentModulesAndDependenciesGoInNameOrder() {
+        Host host = Host.of(List.of(new Plain("X", List.of("Z", "Y")), new Plain("Z", List.of()), new Plain("Y", List.of()),
+                new Plain("C", List.of()), new Plain("A", List.of())));
+        assertEquals(List.of("A", "C", "Y", "Z", "X"), host.modules().stream().map(Module::name).toList());
+        Host deps = Host.of(List.of(new Plain("A", List.of("Z", "Y")), new Plain("Z", List.of()), new Plain("Y", List.of())));
+        assertEquals(List.of("Y", "Z", "A"), deps.modules().stream().map(Module::name).toList());
+    }
 }

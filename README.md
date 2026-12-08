@@ -4,9 +4,10 @@ El framework de Karpo en Java: los mismos contratos que
 [`karpo-fw-go`](https://github.com/jhermoso/karpo-fw-go) (DDD, CQRS y eventos), con forma de Java.
 Lo que genera Theros para Java lo usa sólo como librería.
 
-**Estado: dominio portado.** Están los paquetes `domain`, `domain.spec`, `domain.vocab` y
-`domain.traits` (más `internal`, de apoyo), con todas las pruebas de Go portadas a JUnit. Falta
-`pkg/domain/approval` y todo lo demás (aplicación, eventos, persistencia, HTTP); véase `BACKLOG.md`.
+**Estado: dominio y aplicación portados.** Están el dominio completo (con `approval`), la capa de
+aplicación (`application` y sus subpaquetes), eventos, mensajería y caché en memoria, registro,
+métricas, trazas y JSON, con todas las pruebas de Go portadas a JUnit. Falta la persistencia SQL,
+HTTP y el resto; véase `BACKLOG.md`.
 
 Qué corresponde a qué en Go y en qué se aparta Java está en
 [`docs/correspondencias.md`](docs/correspondencias.md).
@@ -66,8 +67,8 @@ contrato, no la forma: mismos conceptos, mismas operaciones y misma semántica, 
 ## Orden de trabajo
 
 1. **Dominio** (primera entrega): `domain`, `domain/vocab`, `domain/spec` y `domain/traits`, con
-   sus pruebas portadas. **Hecho**, salvo `approval`.
-2. Aplicación, eventos y repositorios en memoria.
+   sus pruebas portadas. **Hecho**.
+2. Aplicación, eventos y repositorios en memoria. **Hecho**.
 3. Persistencia SQL y su batería de conformidad.
 4. Distribución (HTTP), observabilidad y el resto.
 
