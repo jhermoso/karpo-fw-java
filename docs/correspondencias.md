@@ -831,7 +831,7 @@ las repite), los siete `NO_COVERAGE` de `application.authz` (`AuthzJsonTest`), l
 Los de `Relay` y `Pipeline` se repitieron con `-DtimeoutFactor=4 -Dthreads=1` con el mismo resultado.
 
 Las filas de `Context` salen de dos ejecuciones de PIT del 2026-12-08 sobre el árbol del commit
-que sigue a `69167a6` (iguales las dos: 75 muertos, 2 supervivientes, `:165` y `:231`, y 7
+que sigue a `ab94b2b` (iguales las dos: 75 muertos, 2 supervivientes, `:165` y `:231`, y 7
 `TIMED_OUT`). Los mutantes que dependen del reloj (por ejemplo `:192`, `:264`, `:284` y `:310`)
 salen unas veces `TIMED_OUT` y otras `KILLED`; en los dos casos quedan detectados. El
 `end - now` → `end + now` de `:314`, que antes sobrevivía, lo detecta

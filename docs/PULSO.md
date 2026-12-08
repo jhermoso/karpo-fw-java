@@ -1,5 +1,5 @@
 # Pulso de Karpo Java (framework)
-Actualizado: 2026-12-08 · por: sesión de la aplicación · commit: 055b9fa
+Actualizado: 2026-12-08 · por: sesión de la aplicación · commit: 063e2f3
 ## Hecho últimamente
 - 2026-12-08 · Capa de aplicación construida y aprobada: CQRS, contexto, puertos, autorización, `pipeline`, outbox, orquestación, mensajería, hosting, aprobaciones, eventos, tiempo, caché, `log`, `metrics` y `trace`, con Jackson 3.2.4 y la forma JSON de todo el dominio, las pruebas de Go portadas, pruebas con varios hilos y mutación medida · PR 3
 - 2026-12-07 · Dominio fusionado en `main`: `domain`, `vocab`, `spec` y `traits` portados a Java 25 con sus pruebas, cobertura de JaCoCo por encima del 80 % y mutación medida paquete a paquete · PR 2

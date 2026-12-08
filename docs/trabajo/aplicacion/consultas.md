@@ -961,10 +961,10 @@ Los cinco hallazgos de la auditoría y las dos respuestas del asesor están resu
 
 | Commit | Qué resuelve |
 |---|---|
-| `b73884a` | Hallazgos 1 a 5 de la auditoría |
-| `69167a6` | Las dos consultas al asesor |
+| `39920de` | Hallazgos 1 a 5 de la auditoría |
+| `ab94b2b` | Las dos consultas al asesor |
 
-### Hallazgos de la auditoría (`b73884a`)
+### Hallazgos de la auditoría (`39920de`)
 
 - **Hallazgo 3.** `Pipeline.observed` y `Relay.deliver` registran ahora un `Error` como desenlace `error`. Hay una prueba en cada sitio y la divergencia queda anotada como la 50.
 - **Hallazgo 2.** He quitado de `DirectoryResolver` la rama `invalid-snapshot`, porque en Java no se puede alcanzar. Queda anotado como divergencia 51.
@@ -975,7 +975,7 @@ Los cinco hallazgos de la auditoría y las dos respuestas del asesor están resu
 - **Hallazgo 4.** §4.6 de `docs/correspondencias.md` ya no remite a los commits de T1 a T9. Recoge la mutación de todos los paquetes de la rama, explica cada superviviente equivalente y enumera los `TIMED_OUT`. `BACKLOG.md` y `README.md` dicen ahora el estado real.
 - **Hallazgo 5.** El `AppFixture` usa un registrador silencioso, así que `verify` ya no imprime el `WARNING` del relay.
 
-### Respuestas del asesor (`69167a6`)
+### Respuestas del asesor (`ab94b2b`)
 
 **`Context`.** La frontera del plazo está ahora en una función pura, `Context.expired(deadline, now)`, que devuelve `deadline - now <= 0`. La usan `cause`, `cancel` y `await`.
 - En la igualdad el plazo ya ha vencido, como en Go.
@@ -998,7 +998,7 @@ Los cinco hallazgos de la auditoría y las dos respuestas del asesor están resu
 
 ## Lo que no se ha ejecutado o comprobado
 
-- En esta vuelta sólo he vuelto a pasar PIT por `domain.Context*` e `internal.GoFloat*`. Para el resto de paquetes valen las cifras de §4.6 de `b73884a`.
+- En esta vuelta sólo he vuelto a pasar PIT por `domain.Context*` e `internal.GoFloat*`. Para el resto de paquetes valen las cifras de §4.6 de `39920de`.
 
 ## Para comprobarlo
 
@@ -1006,10 +1006,10 @@ Los cinco hallazgos de la auditoría y las dos respuestas del asesor están resu
 git log --oneline -3; .\mvnw.cmd -q verify
 ```
 
-Deberías ver `69167a6` y `b73884a` arriba del todo, y que `verify` termina sin imprimir nada.
+Deberías ver `ab94b2b` y `39920de` arriba del todo, y que `verify` termina sin imprimir nada.
 
 Hallazgos:
-- [auditor-construccion] Comprobado por mí en el HEAD 69167a6. `.\mvnw.cmd -q verify` con JDK 25.0.5 termina con código 0, no imprime nada y pasan 806 pruebas sin fallos, con los informes de surefire recién generados. PIT 1.30.2, paquete a paquete: en `internal`, `json`, `application.authz`, `application.authorization`, `application.outbox` y `application.pipeline` los supervivientes y los TIMED_OUT coinciden con la §4.6 de docs/correspondencias.md (internal 304 muertos, 6 supervivientes y 1 TIMED_OUT; json 365/1; authz 136 muertos, sin ningún NO_COVERAGE; authorization 33 muertos y 3 TIMED_OUT; outbox 45/1/8; pipeline 65/0/2). También están bien resueltos los hallazgos 2, 3 y 5, y las respuestas del asesor sobre GoFloat: he comprobado que Double.toString(2·MIN_VALUE) da «9.9E-324» y que la cota de un semi-ulp de 0,45 de la última cifra sólo la alcanzan k = 1 y k = 2.
+- [auditor-construccion] Comprobado por mí en el HEAD ab94b2b. `.\mvnw.cmd -q verify` con JDK 25.0.5 termina con código 0, no imprime nada y pasan 806 pruebas sin fallos, con los informes de surefire recién generados. PIT 1.30.2, paquete a paquete: en `internal`, `json`, `application.authz`, `application.authorization`, `application.outbox` y `application.pipeline` los supervivientes y los TIMED_OUT coinciden con la §4.6 de docs/correspondencias.md (internal 304 muertos, 6 supervivientes y 1 TIMED_OUT; json 365/1; authz 136 muertos, sin ningún NO_COVERAGE; authorization 33 muertos y 3 TIMED_OUT; outbox 45/1/8; pipeline 65/0/2). También están bien resueltos los hallazgos 2, 3 y 5, y las respuestas del asesor sobre GoFloat: he comprobado que Double.toString(2·MIN_VALUE) da «9.9E-324» y que la cota de un semi-ulp de 0,45 de la última cifra sólo la alcanzan k = 1 y k = 2.
 - [auditor-construccion] BLOQUEA (mutación; criterio «un superviviente sin explicar impide aprobar»). src/main/java/io/github/jhermoso/karpo/fw/domain/Context.java:314 (`Scope.await`): sobrevive «Replaced long subtraction with addition». He pasado PIT dos veces sobre `domain.Context*`, con el mismo resultado: 3 supervivientes (:165, :231 y :314), no los 2 que dice la entrega. El mutante lo ejecuta una sola prueba. Es el `end - now` de la rama con plazo (`Math.min(end - now, deadline - now)` pasa a `Math.min(end + now, ...)`). No es equivalente. Con el mutante, `awaitDone(max)` sobre un contexto con un plazo más lejano que `max` espera hasta el plazo y no se detiene en `max`: incumple el «como mucho max» del javadoc de `awaitDone` (línea 134). Ninguna prueba cubre ese caso. La única que espera con plazo es `ContextTest#aDeadlineEndsTheContextByItself`, y en ella `max` (5 s) es mayor que el plazo (40 ms). Para aprobar hace falta una prueba que fije el caso: `withTimeout(1 h)` y `awaitDone(30 ms)` devuelve false enseguida (por ejemplo, en menos de unos segundos) y el contexto sigue vivo. Además, la §4.6 y el informe deben dar las cifras de PIT tal como salen.
 - [auditor-construccion] No bloquea, conviene corregirlo. src/main/java/io/github/jhermoso/karpo/fw/internal/GoFloat.java:69-71. El comentario dice que el semi-ulp de al menos 0,25 unidades «sólo pasa con ±Double.MIN_VALUE». No es así: también pasa con ±2·MIN_VALUE (semi-ulp de 2,47e-324 frente a una unidad de 1e-324), y así lo dice bien la §4.6 (fila de GoFloat.java:72). El comentario debe decir lo mismo que la §4.6.
 - [auditor-construccion] No bloquea. Context.java:150-158: `retainedChildren()` es un método del código de producción que sólo usan las pruebas. Es privado de paquete y está documentado. Lo anoto por sencillez.
@@ -1081,7 +1081,7 @@ void awaitDoneStopsAtMaxWhenTheDeadlineIsFurther() throws InterruptedException {
 
 1. Comprobar que `.\mvnw.cmd -q verify` con JDK 25 termina con código 0 y sin imprimir nada.
 2. Las dos ejecuciones de PIT sobre `domain.Context*` y la de `internal.GoFloat*`, con sus cifras copiadas tal cual.
-3. Un commit nuevo sobre `69167a6`, sin push.
+3. Un commit nuevo sobre `ab94b2b`, sin push.
 4. Un informe que diga qué prueba mata `:314` y que dé los recuentos exactos.
 
 Ficheros afectados:

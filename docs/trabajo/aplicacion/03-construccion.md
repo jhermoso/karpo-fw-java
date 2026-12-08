@@ -1,6 +1,6 @@
 ## Resultado
 
-El bloqueante está resuelto: el mutante de `Context.java:314` ya no sobrevive. Va en el commit nuevo `055b9fa`, encima de `69167a6`. No he empujado nada.
+El bloqueante está resuelto: el mutante de `Context.java:314` ya no sobrevive. Va en el commit nuevo `063e2f3`, encima de `ab94b2b`. No he empujado nada.
 
 - **Prueba nueva, `ContextTest#awaitDoneStopsAtMaxWhenTheDeadlineIsFurther`, con `@Timeout(10)`.** Crea un contexto con plazo de 1 h y llama a `awaitDone(30 ms)`, que debe:
   - devolver `false`;
@@ -33,7 +33,7 @@ El bloqueante está resuelto: el mutante de `Context.java:314` ya no sobrevive. 
 
 ## Lo que no se ha ejecutado o comprobado
 
-- En esta vuelta sólo he pasado PIT por `domain.Context*` e `internal.GoFloat*`. Para los demás paquetes valen las cifras de la §4.6, que el auditor ya comprobó en `69167a6`.
+- En esta vuelta sólo he pasado PIT por `domain.Context*` e `internal.GoFloat*`. Para los demás paquetes valen las cifras de la §4.6, que el auditor ya comprobó en `ab94b2b`.
 - En el entorno, `JAVA_HOME` apuntaba al JDK 11. He ejecutado todo con `<JDK 25>`.
 
 ## Para comprobarlo
@@ -42,4 +42,4 @@ El bloqueante está resuelto: el mutante de `Context.java:314` ya no sobrevive. 
 git log --oneline -2; $env:JAVA_HOME='<JDK 25>'; .\mvnw.cmd -q verify
 ```
 
-Deberías ver `055b9fa` encima de `69167a6`, y que `verify` termina sin imprimir nada.
+Deberías ver `063e2f3` encima de `ab94b2b`, y que `verify` termina sin imprimir nada.
